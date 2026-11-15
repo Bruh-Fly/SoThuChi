@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Báo Cáo Đồ Án Money Checker (Clone Money Manager)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --primary: #d97706;
+    --primary-light: #fef3c7;
+    --navy: #0f172a;
+    --slate: #475569;
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --text: #1e293b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.7;
+    color: var(--text);
+    background-color: var(--bg);
+    margin: 0;
+    padding: 30px 15px;
+  }
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    background: var(--card);
+    padding: 50px 60px;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+    border: 1px solid var(--border);
+  }
+  h1 {
+    color: var(--navy);
+    font-size: 26px;
+    border-bottom: 3px solid var(--primary);
+    padding-bottom: 12px;
+    margin-top: 40px;
+  }
+  h2 {
+    color: var(--primary);
+    font-size: 20px;
+    margin-top: 30px;
+  }
+  h3 {
+    color: var(--navy);
+    font-size: 16px;
+    margin-top: 24px;
+  }
+  .badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .badge-gold { background: var(--primary-light); color: var(--primary); }
+  .badge-navy { background: #e2e8f0; color: var(--navy); }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 14px;
+  }
+  th, td {
+    padding: 12px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  th {
+    background-color: var(--navy);
+    color: #ffffff;
+    font-weight: 600;
+  }
+  tr:nth-child(even) {
+    background-color: #f8fafc;
+  }
+  pre, code {
+    font-family: 'JetBrains Mono', Consolas, monospace;
+    font-size: 13px;
+  }
+  pre {
+    background: #0f172a;
+    color: #f8fafc;
+    padding: 18px;
+    border-radius: 10px;
+    overflow-x: auto;
+  }
+  .callout {
+    background: #fffbeb;
+    border-left: 4px solid var(--primary);
+    padding: 16px 20px;
+    border-radius: 0 8px 8px 0;
+    margin: 20px 0;
+  }
+  .callout strong { color: #b45309; }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .container { box-shadow: none; border: none; padding: 0; max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div style="text-align: center; margin-bottom: 40px;">
+    <span class="badge badge-navy">BÁO CÁO ĐỒ ÁN LẬP TRÌNH THIẾT BỊ DI ĐỘNG (FLUTTER)</span>
+    <h1 style="border: none; margin: 15px 0 10px; font-size: 28px;">MONEY CHECKER</h1>
+    <p style="color: var(--primary); font-weight: 600; font-size: 16px; margin: 0;">CLONE & PHÁT TRIỂN TỪ ỨNG DỤNG HÀNG ĐẦU "MONEY MANAGER"</p>
+    <p style="color: var(--slate); font-size: 13px;">Quy mô: Nhóm 5 thành viên • Công nghệ: Flutter 3.x, Hive NoSQL, fl_chart</p>
+  </div>
+  
+  <div class="callout">
+    <strong>💡 HƯỚNG DẪN XEM BÁO CÁO:</strong><br>
+    • Xem tài liệu trực tiếp trên trình duyệt hoặc nhấn <strong>Ctrl + P</strong> để in ra file <strong>PDF</strong>.<br>
+    • Để xem trong <strong>VS Code</strong>: Mở file <code>BAO_CAO_DO_AN_MONEY_CHECKER.md</code> và nhấn <strong>Ctrl + Shift + V</strong> (Markdown Preview).<br>
+    • Để nộp giảng viên: Sử dụng file Word <code>BAO_CAO_DO_AN_MONEY_CHECKER.docx</code> mở bằng Microsoft Word.
+  </div>
+
+  <h2>1. BẢNG PHÂN CHIA NHIỆM VỤ NHÓM 5 THÀNH VIÊN</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Thành viên</th>
+        <th>Vai trò</th>
+        <th>Module phụ trách</th>
+        <th>File đảm nhiệm</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Thành viên 1</strong><br>(Trưởng nhóm)</td>
+        <td>Team Leader & Architect</td>
+        <td>Kiến trúc tổng thể, Refactor Navigation (IndexedStack), HiveService, Code Review</td>
+        <td><code>main.dart</code>, <code>main_screen.dart</code>, <code>hive_service.dart</code></td>
+      </tr>
+      <tr>
+        <td><strong>Thành viên 2</strong></td>
+        <td>Core Developer</td>
+        <td>Quản lý Ví/Tài khoản (Account) & Nghiệp vụ Chuyển khoản (Transfer)</td>
+        <td><code>models/account.dart</code>, <code>screens/add_expense_screen.dart</code></td>
+      </tr>
+      <tr>
+        <td><strong>Thành viên 3</strong></td>
+        <td>Core Developer</td>
+        <td>Quản lý Ngân sách (Budget) & Hệ thống Cảnh báo bội chi trực quan</td>
+        <td><code>models/budget.dart</code>, <code>screens/budget_manage_screen.dart</code></td>
+      </tr>
+      <tr>
+        <td><strong>Thành viên 4</strong></td>
+        <td>Core Developer</td>
+        <td>Tìm kiếm tức thì, Bộ lọc đa tiêu chí & Xuất Báo cáo Excel (.xlsx)</td>
+        <td><code>services/excel_service.dart</code>, <code>screens/search_screen.dart</code></td>
+      </tr>
+      <tr>
+        <td><strong>Thành viên 5</strong></td>
+        <td>Core Developer</td>
+        <td>Màn hình Cá nhân ("Tôi"), Quản lý Danh mục tùy biến & Khóa mã PIN</td>
+        <td><code>models/category.dart</code>, <code>services/security_service.dart</code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>2. HIỆN TRẠNG MÃ NGUỒN & KẾT QUẢ KIỂM THỬ</h2>
+  <ul>
+    <li><strong>flutter analyze:</strong> <code>No issues found!</code> (0 lỗi, 0 cảnh báo).</li>
+    <li><strong>flutter test:</strong> <code>All tests passed!</code> (100% bài kiểm thử mô hình dữ liệu thành công).</li>
+  </ul>
+
+  <h2>3. CÁC LỆNH CHẠY DỰ ÁN</h2>
+  <pre><code># Chạy trên máy ảo/điện thoại Android
+flutter run
+
+# Chạy trên Google Chrome
+flutter run -d chrome
+
+# Chạy trên máy tính Windows
+flutter run -d windows
+
+# Đóng gói APK nộp bài
+flutter build apk --release</code></pre>
+</div>
+</body>
+</html>
