@@ -1,18 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import '../app_routes.dart';
 import '../models/expense.dart';
 import '../models/budget.dart';
 import '../services/budget_service.dart';
 import '../services/hive_service.dart';
-import '../utils/category_style.dart';
 import '../utils/ui_helpers.dart';
 import '../widgets/budget_widgets.dart';
 import '../widgets/month_picker_dialog.dart';
-import 'budget_manage_screen.dart';
-import 'home_screen.dart';
-import 'add_expense_screen.dart';
-import 'chart_screen.dart';
-import 'profile_screen.dart';
 import 'account_screen.dart';
 
 // Phân tích | Tài khoản · "Thống kê hàng tháng" · "Ngân sách hàng tháng"
@@ -24,8 +19,6 @@ class ReportScreen extends StatefulWidget {
 }
 
 class _ReportScreenState extends State<ReportScreen> {
-  static const Color _yellow = CategoryStyle.primaryYellow;
-
   int currentTab = 0; // 0: Phân tích, 1: Tài khoản
   int selectedMonth = DateTime.now().month;
   int selectedYear = DateTime.now().year;
@@ -49,13 +42,12 @@ class _ReportScreenState extends State<ReportScreen> {
   }
 
   // Mở màn hình quản lý ngân sách và truyền tháng, năm đang được chọn
-  void _openBudget() => Navigator.push(
+  void _openBudget() => Navigator.pushNamed(
     context,
-    MaterialPageRoute(
-      builder: (_) => BudgetManageScreen(
-        initialMonth: selectedMonth,
-        initialYear: selectedYear,
-      ),
+    AppRoutes.budgetManage,
+    arguments: BudgetManageArgs(
+      initialMonth: selectedMonth,
+      initialYear: selectedYear,
     ),
   );
 
@@ -117,23 +109,6 @@ class _ReportScreenState extends State<ReportScreen> {
             ),
           ),
         ],
-      ),
-
-      bottomNavigationBar: _buildBottomBar(),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => Navigator.push(
-          context,
-          PageRouteBuilder(
-            pageBuilder: (context, _, _) => const AddExpenseScreen(),
-            transitionDuration: Duration.zero,
-            reverseTransitionDuration: Duration.zero,
-          ),
-        ),
-        backgroundColor: _yellow,
-        shape: const CircleBorder(),
-        elevation: 4,
-        child: const Icon(Icons.add, size: 32, color: Colors.black87),
       ),
     );
   }
@@ -206,78 +181,6 @@ class _ReportScreenState extends State<ReportScreen> {
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  // Bottom nav
-  Widget _buildBottomBar() {
-    return BottomAppBar(
-      shape: const CircularNotchedRectangle(),
-      notchMargin: 5,
-      clipBehavior: Clip.antiAlias,
-      child: SizedBox(
-        height: 60,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            _navItem(Icons.description, 'Trang chủ', false, () {
-              Navigator.pushReplacement(
-                context,
-                PageRouteBuilder(
-                  pageBuilder: (context, _, _) => const HomeScreen(),
-                  transitionDuration: Duration.zero,
-                  reverseTransitionDuration: Duration.zero,
-                ),
-              );
-            }),
-            _navItem(Icons.pie_chart_outline, 'Biểu đồ', false, () {
-              Navigator.pushReplacement(
-                context,
-                PageRouteBuilder(
-                  pageBuilder: (context, _, _) => const ChartScreen(),
-                  transitionDuration: Duration.zero,
-                  reverseTransitionDuration: Duration.zero,
-                ),
-              );
-            }),
-            const SizedBox(width: 40),
-            _navItem(Icons.assignment, 'Báo cáo', true, () {}),
-            _navItem(Icons.person_outline, 'Tôi', false, () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const ProfileScreen()),
-              );
-            }),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _navItem(
-    IconData icon,
-    String label,
-    bool active,
-    VoidCallback onTap,
-  ) {
-    return InkWell(
-      onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, color: active ? _yellow : Colors.grey, size: 24),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              color: active ? _yellow : Colors.grey,
-              fontWeight: active ? FontWeight.bold : FontWeight.normal,
-            ),
-          ),
-        ],
       ),
     );
   }

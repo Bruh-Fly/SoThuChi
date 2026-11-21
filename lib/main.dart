@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:money_checker/screens/home_screen.dart';
-import 'package:money_checker/services/hive_service.dart'; // Import cái này vào
+import 'package:money_checker/app_routes.dart';
+import 'package:money_checker/screens/main_shell.dart';
+import 'package:money_checker/services/hive_service.dart';
 import 'package:money_checker/services/category_service.dart';
 import 'package:money_checker/screens/pin_lock_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Gọi duy nhất dòng này để khởi tạo, đăng ký adapter và mở box
+  // Khởi tạo Hive, đăng ký adapter và mở các box
   await HiveService.init();
   await CategoryService.initialize();
 
@@ -25,10 +26,11 @@ class MyApp extends StatelessWidget {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
           seedColor: Colors.yellow,
-        ), // Đổi cho hợp tone màu vàng
+        ),
         useMaterial3: true,
       ),
-      home: PinLockGate(child: HomeScreen()),
+      onGenerateRoute: AppRoutes.onGenerateRoute,
+      home: const PinLockGate(child: MainShell()),
     );
   }
 }

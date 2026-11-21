@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:intl/intl.dart';
-import 'package:money_checker/screens/chart_screen.dart';
-import 'package:money_checker/screens/report_screen.dart';
+import '../app_routes.dart';
 import '../models/expense.dart';
 import '../services/category_service.dart';
 import '../services/currency_service.dart';
@@ -11,9 +10,6 @@ import '../services/account_transaction_service.dart';
 import '../services/transaction_summary_service.dart';
 import '../utils/error_logger.dart';
 import '../widgets/category/category_icon.dart';
-import 'add_expense_screen.dart';
-import 'search_screen.dart';
-import 'profile_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -156,10 +152,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         actions: [
           IconButton(
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const SearchScreen()),
-            ),
+            onPressed: () => Navigator.pushNamed(context, AppRoutes.search),
             icon: const Icon(Icons.search, color: Colors.black),
           ),
           IconButton(
@@ -343,13 +336,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                                 IconButton(
                                   onPressed: () {
-                                    Navigator.push(
+                                    Navigator.pushNamed(
                                       context,
-                                      MaterialPageRoute(
-                                        builder: (_) => AddExpenseScreen(
-                                          expense: item,
-                                        ),
-                                      ),
+                                      AppRoutes.addExpense,
+                                      arguments: AddExpenseArgs(expense: item),
                                     );
                                   },
                                   icon: const Icon(
@@ -429,86 +419,6 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       ),
       ),
-      bottomNavigationBar: BottomAppBar(
-        shape: const CircularNotchedRectangle(),
-        notchMargin: 5,
-        clipBehavior: Clip.antiAlias,
-        child: Container(
-          height: 60,
-          color: Colors.white,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildBottomNavItem(Icons.description, "Trang chủ", true, () {
-                Navigator.pushReplacement(
-                  context,
-                  PageRouteBuilder(
-                    pageBuilder: (context, animation, secondaryAnimation) =>
-                        const HomeScreen(),
-                    transitionDuration: Duration.zero,
-                    reverseTransitionDuration: Duration.zero,
-                  ),
-                );
-              }),
-              _buildBottomNavItem(
-                Icons.pie_chart_outline,
-                "Biểu đồ",
-                false,
-                () {
-                  Navigator.pushReplacement(
-                    context,
-                    PageRouteBuilder(
-                      pageBuilder: (context, animation, secondaryAnimation) =>
-                          const ChartScreen(),
-                      transitionDuration: Duration.zero,
-                      reverseTransitionDuration: Duration.zero,
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(width: 40),
-              _buildBottomNavItem(Icons.assignment, "Báo cáo", false, () {
-                Navigator.pushReplacement(
-                  context,
-                  PageRouteBuilder(
-                    pageBuilder: (context, animation, secondaryAnimation) =>
-                        const ReportScreen(),
-                    transitionDuration: Duration.zero,
-                    reverseTransitionDuration: Duration.zero,
-                  ),
-                );
-              }),
-              _buildBottomNavItem(
-                Icons.person_outline,
-                "Tôi",
-                false,
-                () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const ProfileScreen()),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          Navigator.push(
-            context,
-            PageRouteBuilder(
-              pageBuilder: (context, animation, secondaryAnimation) =>
-                  const AddExpenseScreen(),
-              transitionDuration: Duration.zero,
-              reverseTransitionDuration: Duration.zero,
-            ),
-          );
-        },
-        backgroundColor: const Color(0xFFFFD740),
-        shape: const CircleBorder(),
-        elevation: 4,
-        child: const Icon(Icons.add, size: 32, color: Colors.black87),
-      ),
     );
   }
 
@@ -530,37 +440,6 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildBottomNavItem(
-    IconData icon,
-    String label,
-    bool isActive,
-    VoidCallback onTap,
-  ) {
-    return InkWell(
-      onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            icon,
-            color: isActive ? const Color(0xFFFFD740) : Colors.grey,
-            size: 24,
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              color: isActive ? const Color(0xFFFFD740) : Colors.grey,
-              fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

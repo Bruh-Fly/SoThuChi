@@ -8,10 +8,6 @@ import '../services/currency_service.dart';
 import '../services/hive_service.dart';
 import '../utils/category_style.dart';
 import '../utils/ui_helpers.dart';
-import 'home_screen.dart';
-import 'report_screen.dart';
-import 'add_expense_screen.dart';
-import 'profile_screen.dart';
 
 enum _Mode { week, month, year, range }
 
@@ -525,22 +521,6 @@ class _ChartScreenState extends State<ChartScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: _buildBottomBar(),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => Navigator.push(
-          context,
-          PageRouteBuilder(
-            pageBuilder: (context, _, _) => const AddExpenseScreen(),
-            transitionDuration: Duration.zero,
-            reverseTransitionDuration: Duration.zero,
-          ),
-        ),
-        backgroundColor: _yellow,
-        shape: const CircleBorder(),
-        elevation: 4,
-        child: const Icon(Icons.add, size: 32, color: Colors.black87),
-      ),
     );
   }
 
@@ -805,77 +785,6 @@ class _ChartScreenState extends State<ChartScreen> {
                   },
                 ),
               ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBottomBar() {
-    return BottomAppBar(
-      shape: const CircularNotchedRectangle(),
-      notchMargin: 5,
-      clipBehavior: Clip.antiAlias,
-      child: SizedBox(
-        height: 60,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            _navItem(Icons.description, 'Trang chủ', false, () {
-              Navigator.pushReplacement(
-                context,
-                PageRouteBuilder(
-                  pageBuilder: (_, _, _) => const HomeScreen(),
-                  transitionDuration: Duration.zero,
-                  reverseTransitionDuration: Duration.zero,
-                ),
-              );
-            }),
-            _navItem(Icons.pie_chart_outline, 'Biểu đồ', true, () {}),
-            const SizedBox(width: 40),
-            _navItem(Icons.assignment, 'Báo cáo', false, () {
-              Navigator.pushReplacement(
-                context,
-                PageRouteBuilder(
-                  pageBuilder: (_, _, _) => const ReportScreen(),
-                  transitionDuration: Duration.zero,
-                  reverseTransitionDuration: Duration.zero,
-                ),
-              );
-            }),
-            _navItem(Icons.person_outline, 'Tôi', false, () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const ProfileScreen()),
-              );
-            }),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _navItem(
-    IconData icon,
-    String label,
-    bool active,
-    VoidCallback onTap,
-  ) {
-    return InkWell(
-      onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, color: active ? _yellow : Colors.grey, size: 24),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              color: active ? _yellow : Colors.grey,
-              fontWeight: active ? FontWeight.bold : FontWeight.normal,
             ),
           ),
         ],
