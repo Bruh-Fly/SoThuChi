@@ -7,6 +7,7 @@ import '../models/expense.dart';
 import '../services/category_service.dart';
 import '../services/hive_service.dart';
 import '../services/account_transaction_service.dart';
+import '../services/transaction_summary_service.dart';
 import '../widgets/category/category_icon.dart';
 import 'add_expense_screen.dart';
 import 'search_screen.dart';
@@ -172,26 +173,15 @@ class _HomeScreenState extends State<HomeScreen> {
         builder: (context, _, _) => ValueListenableBuilder(
           valueListenable: HiveService.getBox().listenable(),
           builder: (context, Box<Expense> box, _) {
-          final allExpensesList = box.values.toList().cast<Expense>();
-
-          // LỌC: Chỉ lấy data thuộc tháng và năm đang chọn
-          final expenses = allExpensesList.where((item) {
-            return item.date.month == selectedMonth &&
-                item.date.year == selectedYear;
-          }).toList();
-
-          // TÍNH TOÁN TỔNG SỐ TIỀN
-          double totalIncome = 0;
-          double totalExpense = 0;
-          for (var item in expenses) {
-            if (item.isTransfer) continue;
-            if (item.isIncome) {
-              totalIncome += item.amount;
-            } else {
-              totalExpense += item.amount;
-            }
-          }
-          double balance = totalIncome - totalExpense;
+          final summary = TransactionSummaryService.summarizeMonth(
+            box.values,
+            selectedMonth,
+            selectedYear,
+          );
+          final expenses = summary.items;
+          final totalIncome = summary.totalIncome;
+          final totalExpense = summary.totalExpense;
+          final balance = summary.balance;
 
           return Column(
             children: [

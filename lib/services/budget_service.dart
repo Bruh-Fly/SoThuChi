@@ -2,6 +2,7 @@ import '../models/budget.dart';
 import '../models/expense.dart';
 import '../utils/ui_helpers.dart';
 import 'hive_service.dart';
+import 'transaction_summary_service.dart';
 
 //Tổng hợp một ngân sách hạn mức so với số đã chi
 class BudgetSummary {
@@ -27,15 +28,13 @@ class BudgetService {
   static String categoryOf(Expense e) => e.title;
 
   static bool _inMonth(Expense e, int month, int year) =>
-      e.date.month == month && e.date.year == year;
+      TransactionSummaryService.isInMonth(e, month, year);
 
-  static double totalExpense(Iterable<Expense> all, int month, int year) => all
-      .where((e) => e.isExpense && _inMonth(e, month, year))
-      .fold(0.0, (s, e) => s + e.amount);
+  static double totalExpense(Iterable<Expense> all, int month, int year) =>
+      TransactionSummaryService.totalExpense(all, month, year);
 
-  static double totalIncome(Iterable<Expense> all, int month, int year) => all
-      .where((e) => e.isIncome && !e.isTransfer && _inMonth(e, month, year))
-      .fold(0.0, (s, e) => s + e.amount);
+  static double totalIncome(Iterable<Expense> all, int month, int year) =>
+      TransactionSummaryService.totalIncome(all, month, year);
 
   static double spentFor(
     Iterable<Expense> all,

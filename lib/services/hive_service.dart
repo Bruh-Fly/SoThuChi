@@ -46,26 +46,4 @@ class HiveService {
   static Future<void> deleteExpense(Expense expense) async {
     await expense.delete(); // HiveObject hỗ trợ gọi .delete() trực tiếp
   }
-
-  // 4. Lấy danh sách lọc theo Tháng & Năm
-  static List<Expense> getExpensesByMonth(DateTime date) {
-    final box = getBox();
-    return box.values.where((item) {
-      return item.date.month == date.month && item.date.year == date.year;
-    }).toList();
-  }
-
-  // 5. Tính tổng Thu
-  static double getTotalIncome(List<Expense> list) {
-    return list
-        .where((e) => e.isIncome && !e.isTransfer)
-        .fold(0.0, (sum, item) => sum + item.amount);
-  }
-
-  // 6. Tính tổng Chi
-  static double getTotalExpense(List<Expense> list) {
-    return list
-        .where((e) => e.isExpense)
-        .fold(0.0, (sum, item) => sum + item.amount);
-  }
 }
