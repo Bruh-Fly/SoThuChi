@@ -3,14 +3,39 @@ class CurrencyInfo {
   final String name;
   final String symbol;
   final double usdRate;
-  const CurrencyInfo(this.code, this.name, this.symbol, this.usdRate);
+  final int decimalDigits;
+
+  const CurrencyInfo(
+    this.code,
+    this.name,
+    this.symbol,
+    this.usdRate, {
+    this.decimalDigits = 2,
+  });
+}
+
+// Tiền tệ không có phần thập phân (0 chữ số lẻ) theo chuẩn ISO 4217.
+const _zeroDecimalCodes = <String>{
+  'BIF', 'CLP', 'DJF', 'GNF', 'HUF', 'IDR', 'ISK', 'JPY',
+  'KMF', 'KRW', 'PYG', 'RWF', 'UGX', 'VND', 'VUV', 'XAF', 'XOF', 'XPF',
+};
+
+// Tiền tệ dùng 3 chữ số thập phân theo chuẩn ISO 4217.
+const _threeDecimalCodes = <String>{
+  'BHD', 'IQD', 'JOD', 'KWD', 'LYD', 'OMR', 'TND',
+};
+
+int defaultDecimalDigits(String code) {
+  if (_zeroDecimalCodes.contains(code)) return 0;
+  if (_threeDecimalCodes.contains(code)) return 3;
+  return 2;
 }
 
 // Tỷ giá tham chiếu offline: 1 đơn vị tiền tệ = bao nhiêu USD.
 // Danh sách mã ISO 4217 đầy đủ giúp người dùng chọn được mọi loại tiền.
 const _rates = <String, double>{
   'USD': 1,
-  'EUR': .92,
+  'EUR': 1.08,
   'GBP': 1.27,
   'VND': .000039,
   'CNY': .138,
@@ -124,6 +149,7 @@ CurrencyInfo currencyInfo(String code) => CurrencyInfo(
   _names[code] ?? code,
   _symbols[code] ?? code,
   _rates[code] ?? 1,
+  decimalDigits: defaultDecimalDigits(code),
 );
 
 bool hasCurrencyRate(String code) => _rates.containsKey(code);
