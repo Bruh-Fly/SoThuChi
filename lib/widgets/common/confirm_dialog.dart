@@ -23,7 +23,9 @@ Future<bool> showConfirmDialog(
           onPressed: () => Navigator.pop(ctx, true),
           child: Text(
             confirmLabel,
-            style: isDestructive ? const TextStyle(color: Colors.red) : null,
+            style: isDestructive
+                ? TextStyle(color: Theme.of(ctx).colorScheme.error)
+                : null,
           ),
         ),
       ],

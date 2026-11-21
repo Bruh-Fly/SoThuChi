@@ -9,6 +9,7 @@ import '../services/category_service.dart';
 import '../services/currency_service.dart';
 import '../services/hive_service.dart';
 import '../services/transaction_summary_service.dart';
+import '../theme/app_colors.dart';
 import '../utils/error_logger.dart';
 import '../widgets/common/confirm_dialog.dart';
 import '../widgets/common/empty_state.dart';
@@ -37,16 +38,6 @@ class _HomeScreenState extends State<HomeScreen> {
       initialDate: DateTime(_controller.selectedYear, _controller.selectedMonth),
       firstDate: DateTime(2000),
       lastDate: DateTime(2101),
-      builder: (context, child) => Theme(
-        data: Theme.of(context).copyWith(
-          colorScheme: const ColorScheme.light(
-            primary: Color(0xFFFFD740),
-            onPrimary: Colors.black,
-            onSurface: Colors.black,
-          ),
-        ),
-        child: child!,
-      ),
     );
     if (picked != null) {
       _controller.setMonthYear(picked.month, picked.year);
@@ -76,23 +67,21 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _showMonthPicker(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.appColors;
     showModalBottomSheet<void>(
       context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (sheetCtx) => Container(
-        padding: const EdgeInsets.all(16),
-        height: 250,
-        child: Column(
-          children: [
-            const Text(
-              'Chọn tháng',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const Divider(),
-            Expanded(
-              child: GridView.builder(
+      builder: (sheetCtx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('Chọn tháng', style: theme.textTheme.titleMedium),
+              const Divider(),
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 4,
                   childAspectRatio: 2,
@@ -102,6 +91,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   final month = index + 1;
                   final isSelected = month == _controller.selectedMonth;
                   return InkWell(
+                    borderRadius: BorderRadius.circular(8),
                     onTap: () {
                       _controller.setMonth(month);
                       Navigator.pop(sheetCtx);
@@ -110,14 +100,17 @@ class _HomeScreenState extends State<HomeScreen> {
                       margin: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? const Color(0xFFFFD740)
+                            ? colors.brandYellow
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       alignment: Alignment.center,
                       child: Text(
                         'Thg $month',
-                        style: TextStyle(
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: isSelected
+                              ? colors.onBrandYellow
+                              : theme.colorScheme.onSurface,
                           fontWeight: isSelected
                               ? FontWeight.bold
                               : FontWeight.normal,
@@ -127,8 +120,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   );
                 },
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -158,24 +151,18 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFFFD740),
-        elevation: 0,
-        title: const Text(
-          'Sổ thu chi',
-          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
-        ),
+        title: const Text('Sổ thu chi'),
         actions: [
           IconButton(
             tooltip: 'Tìm kiếm',
             onPressed: () => Navigator.pushNamed(context, AppRoutes.search),
-            icon: const Icon(Icons.search, color: Colors.black),
+            icon: const Icon(Icons.search),
           ),
           IconButton(
             tooltip: 'Chọn ngày',
             onPressed: () => _selectDate(context),
-            icon: const Icon(Icons.calendar_month, color: Colors.black),
+            icon: const Icon(Icons.calendar_month),
           ),
         ],
       ),

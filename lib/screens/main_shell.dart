@@ -36,8 +36,6 @@ class _MainShellState extends State<MainShell> {
               tooltip: 'Thêm giao dịch',
               onPressed: () =>
                   Navigator.pushNamed(context, AppRoutes.addExpense),
-              backgroundColor: const Color(0xFFFFD740),
-              foregroundColor: Colors.black87,
               child: const Icon(Icons.add, size: 30),
             ),
       bottomNavigationBar: NavigationBar(
