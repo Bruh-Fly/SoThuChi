@@ -70,3 +70,46 @@ double? parseEditableAmount(String raw) {
   if (parsed == null || !parsed.isFinite) return null;
   return isNegative ? -parsed : parsed;
 }
+
+/// Xử lý một phím bấm trên bàn phím nhập tiền, tôn trọng [maxDecimals] của tiền tệ.
+String applyKeypadInput(
+  String current,
+  String key, {
+  required int maxDecimals,
+  int maxIntegerDigits = 10,
+}) {
+  if (key == 'C') return '0';
+  if (key == '⌫') {
+    if (current.length <= 1) return '0';
+    final next = current.substring(0, current.length - 1);
+    return next.isEmpty ? '0' : next;
+  }
+
+  if (key == '.') {
+    if (maxDecimals <= 0 || current.contains('.')) return current;
+    return '$current.';
+  }
+
+  if (key == '00' || key == '000') {
+    if (current == '0') return current;
+    if (current.contains('.')) {
+      final parts = current.split('.');
+      final remaining = maxDecimals - parts[1].length;
+      if (remaining <= 0) return current;
+      final toAdd = key.length <= remaining ? key : key.substring(0, remaining);
+      return '$current$toAdd';
+    }
+    if (current.length + key.length > maxIntegerDigits) return current;
+    return '$current$key';
+  }
+
+  // Phím chữ số đơn '0'..'9'
+  if (current.contains('.')) {
+    final parts = current.split('.');
+    if (parts[1].length >= maxDecimals) return current;
+    return '$current$key';
+  }
+  if (current == '0') return key;
+  if (current.length >= maxIntegerDigits) return current;
+  return '$current$key';
+}

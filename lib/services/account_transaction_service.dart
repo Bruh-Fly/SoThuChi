@@ -2,7 +2,7 @@ import 'dart:async';
 
 import '../models/account.dart';
 import '../models/expense.dart';
-import '../utils/currency_data.dart';
+import 'currency_service.dart';
 import 'hive_service.dart';
 
 class InsufficientTransferBalanceException implements Exception {
@@ -55,18 +55,20 @@ class AccountTransactionService {
     final source = _account(sourceAccountId);
     final target = _account(targetAccountId);
     if (source.currencyCode != target.currencyCode &&
-        (!hasCurrencyRate(source.currencyCode) ||
-            !hasCurrencyRate(target.currencyCode))) {
+        (!CurrencyService.hasRate(source.currencyCode) ||
+            !CurrencyService.hasRate(target.currencyCode))) {
       throw const InsufficientTransferBalanceException(
         'Chưa có tỷ giá tham chiếu cho loại tiền tệ đã chọn.',
       );
     }
+    final normalizedAmount = CurrencyService.round(amount, source.currencyCode);
     final targetAmount = source.currencyCode == target.currencyCode
-        ? amount
-        : (amount *
-                  currencyInfo(source.currencyCode).usdRate /
-                  currencyInfo(target.currencyCode).usdRate)
-              .roundToDouble();
+        ? normalizedAmount
+        : CurrencyService.convert(
+            normalizedAmount,
+            from: source.currencyCode,
+            to: target.currencyCode,
+          );
     if (targetAmount <= 0 || !targetAmount.isFinite) {
       throw const InsufficientTransferBalanceException(
         'Không thể quy đổi số tiền giữa hai loại tiền tệ này.',
@@ -75,7 +77,7 @@ class AccountTransactionService {
 
     final value = Expense(
       title: 'Chuyển khoản',
-      amount: amount,
+      amount: normalizedAmount,
       category: 'Chuyển khoản',
       date: date,
       isIncome: false,
@@ -212,7 +214,10 @@ class AccountTransactionService {
     try {
       for (final entry in changes.entries) {
         final account = accounts[entry.key]!;
-        account.balance += entry.value;
+        account.balance = CurrencyService.round(
+          account.balance + entry.value,
+          account.currencyCode,
+        );
         await account.save();
       }
       if (existing == null) {
@@ -263,7 +268,10 @@ class AccountTransactionService {
     try {
       for (final entry in changes.entries) {
         final account = accounts[entry.key]!;
-        account.balance += entry.value;
+        account.balance = CurrencyService.round(
+          account.balance + entry.value,
+          account.currencyCode,
+        );
         await account.save();
       }
       await expense.delete();

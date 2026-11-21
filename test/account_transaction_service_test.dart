@@ -184,6 +184,17 @@ void main() {
 
       expect(transfer.transferToAmount, 25641);
       expect(target.balance, 25641);
+
+      // Chuyển ngược VND -> USD phải giữ phần cent (2 chữ số thập phân)
+      final reverse = await AccountTransactionService.transfer(
+        sourceAccountId: target.id,
+        targetAccountId: source.id,
+        amount: 10000,
+        date: DateTime(2026, 11, 21),
+        note: '',
+      );
+      expect(reverse.transferToAmount, 0.39);
+      expect(source.balance, 99.39);
     },
   );
 

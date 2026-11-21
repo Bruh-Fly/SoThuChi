@@ -6,7 +6,9 @@ import '../models/category_model.dart';
 import '../models/account.dart';
 import '../services/account_transaction_service.dart';
 import '../services/category_service.dart';
+import '../services/currency_service.dart';
 import '../services/hive_service.dart';
+import '../utils/currency_data.dart';
 import '../utils/error_logger.dart';
 import '../utils/number_input_helper.dart';
 import '../widgets/account/account_picker_sheet.dart';
@@ -103,13 +105,32 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
     }
   }
 
+  String _activeCurrencyCode() {
+    final accounts = HiveService.getAccountBox().values;
+    final id = isTransfer ? sourceAccountId : selectedAccountId;
+    final selected = _accountById(accounts, id);
+    return CurrencyService.effectiveCode(selected?.currencyCode);
+  }
+
+  void _normalizeAmountForCurrency(String currencyCode) {
+    final parsed = double.tryParse(amountStr) ?? 0;
+    if (parsed == 0) {
+      amountStr = '0';
+      return;
+    }
+    amountStr = formatEditableAmount(CurrencyService.round(parsed, currencyCode));
+  }
+
   Future<void> _pickTransactionAccount() async {
     final account = await showAccountPickerSheet(
       context,
       selectedAccountId: selectedAccountId,
     );
     if (account != null && mounted) {
-      setState(() => selectedAccountId = account.id);
+      setState(() {
+        selectedAccountId = account.id;
+        _normalizeAmountForCurrency(account.currencyCode);
+      });
     }
   }
 
@@ -122,6 +143,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
     if (account != null && mounted) {
       setState(() {
         sourceAccountId = account.id;
+        _normalizeAmountForCurrency(account.currencyCode);
         _showKeypad = sourceAccountId != null && targetAccountId != null;
       });
     }
@@ -142,28 +164,13 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
   }
 
   void _onKeypadPressed(String text) {
+    if (text == "Hôm nay" || text.contains("/")) {
+      _pickDate();
+      return;
+    }
+    final maxDecimals = currencyInfo(_activeCurrencyCode()).decimalDigits;
     setState(() {
-      if (text == "⌫") {
-        if (amountStr.length > 1) {
-          amountStr = amountStr.substring(0, amountStr.length - 1);
-        } else {
-          amountStr = "0";
-        }
-      } else if (text == "C") {
-        amountStr = "0";
-      } else if (text == "Hôm nay" || text.contains("/")) {
-        _pickDate();
-      } else if (text == "00") {
-        if (amountStr != "0" && amountStr.length <= 8) amountStr += "00";
-      } else if (text == "000") {
-        if (amountStr != "0" && amountStr.length <= 7) amountStr += "000";
-      } else {
-        if (amountStr == "0") {
-          amountStr = text;
-        } else if (amountStr.length < 10) {
-          amountStr += text;
-        }
-      }
+      amountStr = applyKeypadInput(amountStr, text, maxDecimals: maxDecimals);
     });
   }
 
@@ -246,6 +253,8 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
   @override
   Widget build(BuildContext context) {
     final parsedAmount = double.tryParse(amountStr) ?? 0;
+    final activeCode = _activeCurrencyCode();
+    final allowDecimal = currencyInfo(activeCode).decimalDigits > 0;
     final isToday =
         selectedDate.day == DateTime.now().day &&
         selectedDate.month == DateTime.now().month &&
@@ -371,7 +380,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                     children: [
                       _buildNumKey("0"),
                       _buildNumKey("00"),
-                      _buildNumKey("000"),
+                      _buildNumKey(allowDecimal ? "." : "000"),
                       _buildDoneKey(),
                     ],
                   ),
@@ -520,7 +529,12 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                     icon: const Icon(Icons.close, size: 20),
                   ),
                 Text(
-                  '${formatDisplayAmount(parsedAmount)} ${selected?.currencyCode ?? 'đ'}',
+                  amountStr.endsWith('.')
+                      ? '${CurrencyService.format(parsedAmount, currencyCode: selected?.currencyCode, showSymbol: false)}, ${currencyInfo(CurrencyService.effectiveCode(selected?.currencyCode)).symbol}'
+                      : CurrencyService.format(
+                          parsedAmount,
+                          currencyCode: selected?.currencyCode,
+                        ),
                   style: const TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.bold,

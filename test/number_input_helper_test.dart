@@ -40,4 +40,29 @@ void main() {
       expect(parseEditableAmount('abc'), isNull);
     });
   });
+
+  group('applyKeypadInput (nhập thập phân theo decimalDigits)', () {
+    test('VND (0 chữ số lẻ) chặn dấu chấm thập phân', () {
+      expect(applyKeypadInput('12', '.', maxDecimals: 0), '12');
+      expect(applyKeypadInput('12', '000', maxDecimals: 0), '12000');
+    });
+
+    test('USD (2 chữ số lẻ) cho phép tối đa 2 chữ số sau dấu chấm', () {
+      var s = '0';
+      for (final k in ['1', '2', '.', '5', '6', '7']) {
+        s = applyKeypadInput(s, k, maxDecimals: 2);
+      }
+      expect(s, '12.56');
+      // Không cho nhập dấu chấm thứ hai
+      expect(applyKeypadInput('12.5', '.', maxDecimals: 2), '12.5');
+    });
+
+    test('KWD (3 chữ số lẻ) cho phép tối đa 3 chữ số sau dấu chấm', () {
+      var s = '0';
+      for (final k in ['1', '.', '2', '3', '4', '5']) {
+        s = applyKeypadInput(s, k, maxDecimals: 3);
+      }
+      expect(s, '1.234');
+    });
+  });
 }
