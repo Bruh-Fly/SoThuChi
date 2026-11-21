@@ -13,10 +13,11 @@ import '../utils/currency_data.dart';
 import '../utils/error_logger.dart';
 import '../utils/number_input_helper.dart';
 import '../widgets/account/account_picker_sheet.dart';
-import '../widgets/account/account_selection_card.dart';
 import '../widgets/category/category_grid.dart';
 import '../widgets/expense/expense_entry_panel.dart';
 import '../widgets/expense/expense_keypad.dart';
+import '../widgets/expense/expense_type_tab_bar.dart';
+import '../widgets/expense/transfer_accounts_view.dart';
 
 class AddExpenseScreen extends StatefulWidget {
   final Expense? expense;
@@ -288,7 +289,22 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
       ),
       body: Column(
         children: [
-          _buildTypeTabBar(),
+          ExpenseTypeTabBar(
+            activeIndex: isTransfer ? 2 : (isIncome ? 1 : 0),
+            onTabSelected: (pageIndex) {
+              FocusScope.of(context).unfocus();
+              _pageController.animateToPage(
+                pageIndex,
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeInOut,
+              );
+            },
+            onOpenCategorySettings: () => Navigator.pushNamed(
+              context,
+              AppRoutes.categorySettings,
+              arguments: CategorySettingsArgs(isIncome: isIncome),
+            ),
+          ),
           Expanded(
             child: PageView(
               controller: _pageController,
@@ -355,61 +371,6 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
     );
   }
 
-  Widget _buildTypeTabBar() => Container(
-    color: const Color(0xFFFFD740),
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-    child: Container(
-      decoration: BoxDecoration(
-        border: Border.all(color: Colors.black87),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        children: [
-          _buildTabButton('Chi tiêu', !isIncome && !isTransfer, 0),
-          _buildTabButton('Thu nhập', isIncome && !isTransfer, 1),
-          _buildTabButton('Chuyển khoản', isTransfer, 2),
-          IconButton(
-            tooltip: 'Cài đặt danh mục',
-            onPressed: () => Navigator.pushNamed(
-              context,
-              AppRoutes.categorySettings,
-              arguments: CategorySettingsArgs(isIncome: isIncome),
-            ),
-            icon: const Icon(Icons.settings_outlined),
-          ),
-        ],
-      ),
-    ),
-  );
-
-  Widget _buildTabButton(String title, bool isActive, int pageIndex) => Expanded(
-    child: GestureDetector(
-      onTap: () {
-        FocusScope.of(context).unfocus();
-        _pageController.animateToPage(
-          pageIndex,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeInOut,
-        );
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: BoxDecoration(
-          color: isActive ? Colors.black : Colors.transparent,
-          borderRadius: BorderRadius.circular(6),
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          title,
-          style: TextStyle(
-            color: isActive ? const Color(0xFFFFD740) : Colors.black87,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
-    ),
-  );
-
   Widget _buildCategoryList(bool income) => ValueListenableBuilder(
     valueListenable: CategoryService.listenable,
     builder: (context, _, _) {
@@ -436,32 +397,11 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
     valueListenable: HiveService.getAccountBox().listenable(),
     builder: (context, _, _) {
       final accounts = HiveService.getAccountBox().values;
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Row(
-            children: [
-              Expanded(
-                child: AccountSelectionCard(
-                  account: _accountById(accounts, sourceAccountId),
-                  emptyLabel: 'Lựa chọn',
-                  onTap: _pickTransferSource,
-                ),
-              ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 12),
-                child: Icon(Icons.arrow_forward, size: 32),
-              ),
-              Expanded(
-                child: AccountSelectionCard(
-                  account: _accountById(accounts, targetAccountId),
-                  emptyLabel: 'Lựa chọn',
-                  onTap: _pickTransferTarget,
-                ),
-              ),
-            ],
-          ),
-        ),
+      return TransferAccountsView(
+        sourceAccount: _accountById(accounts, sourceAccountId),
+        targetAccount: _accountById(accounts, targetAccountId),
+        onPickSource: _pickTransferSource,
+        onPickTarget: _pickTransferTarget,
       );
     },
   );
