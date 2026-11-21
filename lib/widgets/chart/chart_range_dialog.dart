@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../services/chart_analytics_service.dart';
-import '../../utils/ui_helpers.dart';
 
 /// Hộp thoại chọn khoảng thời gian bắt đầu / kết thúc cho màn Biểu đồ.
 Future<DateTimeRange?> showChartRangeDialog(
@@ -16,6 +15,9 @@ Future<DateTimeRange?> showChartRangeDialog(
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setD) {
+        final theme = Theme.of(ctx);
+        final scheme = theme.colorScheme;
+
         Future<void> pick(bool isStart) async {
           final d = await showDatePicker(
             context: ctx,
@@ -38,53 +40,41 @@ Future<DateTimeRange?> showChartRangeDialog(
         Widget row(String label, DateTime v, bool isStart) => InkWell(
           onTap: () => pick(isStart),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
+            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
             child: Row(
               children: [
                 Expanded(
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                      color: T4.text,
-                    ),
-                  ),
+                  child: Text(label, style: theme.textTheme.titleSmall),
                 ),
                 Text(
                   ChartAnalyticsService.formatDate(v),
-                  style: TextStyle(fontSize: 16, color: T4.sub),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
-                Icon(Icons.chevron_right, color: T4.sub),
+                Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
               ],
             ),
           ),
         );
 
         return Dialog(
-          backgroundColor: T4.card,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 row('Thời gian bắt đầu', start, true),
-                Divider(height: 1, color: T4.line),
+                const Divider(height: 1),
                 row('Thời gian kết thúc', end, false),
-                Divider(height: 1, color: T4.line),
+                const Divider(height: 1),
                 const SizedBox(height: 8),
                 Row(
                   children: [
                     Expanded(
                       child: TextButton(
                         onPressed: () => Navigator.pop(ctx),
-                        child: Text(
-                          'Hủy',
-                          style: TextStyle(fontSize: 17, color: T4.text),
-                        ),
+                        child: const Text('Hủy'),
                       ),
                     ),
                     Expanded(
@@ -95,11 +85,7 @@ Future<DateTimeRange?> showChartRangeDialog(
                         ),
                         child: Text(
                           'Xác nhận',
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.bold,
-                            color: T4.text,
-                          ),
+                          style: theme.textTheme.labelLarge,
                         ),
                       ),
                     ),

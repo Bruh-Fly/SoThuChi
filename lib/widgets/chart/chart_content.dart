@@ -4,61 +4,70 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/chart_analytics_service.dart';
+import '../../theme/app_colors.dart';
 import '../../utils/category_style.dart';
 import '../../utils/ui_helpers.dart';
 import '../common/amount_text.dart';
 
 /// Nội dung biểu đồ donut + chú thích + danh sách tỷ trọng từng danh mục.
+/// Màu biểu đồ và nhãn tương thích đầy đủ cả Light và Dark mode.
 class ChartContent extends StatelessWidget {
   final List<MapEntry<String, double>> sorted;
   final double total;
+  final bool isIncome;
 
-  const ChartContent({super.key, required this.sorted, required this.total});
+  const ChartContent({
+    super.key,
+    required this.sorted,
+    required this.total,
+    this.isIncome = false,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final legend = ChartAnalyticsService.legendEntries(sorted);
     final maxValue = sorted.first.value;
 
     return SingleChildScrollView(
       child: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
+          Container(
+            color: scheme.surface,
+            padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
             child: Row(
               children: [
                 SizedBox(
-                  width: 160,
-                  height: 160,
+                  width: 156,
+                  height: 156,
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
                       PieChart(
                         PieChartData(
                           sectionsSpace: 2,
-                          centerSpaceRadius: 52,
+                          centerSpaceRadius: 50,
                           startDegreeOffset: -90,
                           sections: [
                             for (var i = 0; i < legend.length; i++)
                               PieChartSectionData(
                                 color: CategoryStyle.donutColor(i),
                                 value: legend[i].value,
-                                radius: 26,
+                                radius: 24,
                                 showTitle: false,
                               ),
                           ],
                         ),
                       ),
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 36),
+                        padding: const EdgeInsets.symmetric(horizontal: 34),
                         child: FittedBox(
                           child: AmountText(
                             amount: total,
                             compact: true,
-                            style: TextStyle(
-                              fontSize: 14,
+                            style: theme.textTheme.titleSmall?.copyWith(
                               fontWeight: FontWeight.bold,
-                              color: T4.text,
                             ),
                           ),
                         ),
@@ -66,20 +75,20 @@ class ChartContent extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 20),
+                const SizedBox(width: 16),
                 Expanded(
                   child: Column(
                     children: [
                       for (var i = 0; i < legend.length; i++)
                         Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          padding: const EdgeInsets.symmetric(vertical: 5),
                           child: Row(
                             children: [
                               Container(
-                                width: 18,
-                                height: 18,
+                                width: 16,
+                                height: 16,
                                 decoration: BoxDecoration(
-                                  color: T4.bg,
+                                  color: scheme.surface,
                                   shape: BoxShape.circle,
                                   border: Border.all(
                                     color: CategoryStyle.donutColor(i),
@@ -87,20 +96,21 @@ class ChartContent extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 10),
+                              const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
                                   legend[i].key,
                                   overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    color: T4.text,
-                                  ),
+                                  style: theme.textTheme.bodyMedium,
                                 ),
                               ),
                               Text(
                                 fmtPercent(legend[i].value / total * 100),
-                                style: TextStyle(fontSize: 16, color: T4.text),
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
                               ),
                             ],
                           ),
@@ -111,10 +121,15 @@ class ChartContent extends StatelessWidget {
               ],
             ),
           ),
-          Divider(height: 1, color: T4.line),
+          const Divider(height: 1),
           for (final e in sorted)
-            _CategoryBarRow(entry: e, total: total, maxValue: maxValue),
-          const SizedBox(height: 90),
+            _CategoryBarRow(
+              entry: e,
+              total: total,
+              maxValue: maxValue,
+              isIncome: isIncome,
+            ),
+          const SizedBox(height: 88),
         ],
       ),
     );
@@ -125,33 +140,40 @@ class _CategoryBarRow extends StatelessWidget {
   final MapEntry<String, double> entry;
   final double total;
   final double maxValue;
+  final bool isIncome;
 
   const _CategoryBarRow({
     required this.entry,
     required this.total,
     required this.maxValue,
+    required this.isIncome,
   });
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final colors = context.appColors;
     final color = CategoryStyle.colorOf(entry.key);
+
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: T4.line)),
+        color: scheme.surface,
+        border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
       ),
       child: Row(
         children: [
           CircleAvatar(
-            radius: 27,
+            radius: 24,
             backgroundColor: color,
             child: Icon(
               CategoryStyle.iconOf(entry.key),
               color: Colors.white,
-              size: 26,
+              size: 24,
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -161,19 +183,23 @@ class _CategoryBarRow extends StatelessWidget {
                     Expanded(
                       child: Text(
                         entry.key,
-                        style: TextStyle(fontSize: 19, color: T4.text),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleMedium,
                       ),
                     ),
                     AmountText(
                       amount: entry.value,
-                      style: TextStyle(fontSize: 18, color: T4.text),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: isIncome ? colors.income : colors.expense,
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 8),
                 LayoutBuilder(
                   builder: (context, cons) {
-                    final avail = math.max(0.0, cons.maxWidth - 68);
+                    final avail = math.max(0.0, cons.maxWidth - 72);
                     final barW = math.max(
                       10.0,
                       avail * entry.value / maxValue,
@@ -191,7 +217,7 @@ class _CategoryBarRow extends StatelessWidget {
                         const SizedBox(width: 8),
                         Text(
                           fmtPercent(entry.value / total * 100),
-                          style: TextStyle(fontSize: 14, color: T4.sub),
+                          style: theme.textTheme.bodySmall,
                         ),
                       ],
                     );

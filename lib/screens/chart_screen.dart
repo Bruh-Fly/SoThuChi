@@ -5,7 +5,7 @@ import '../controllers/chart_controller.dart';
 import '../services/chart_analytics_service.dart';
 import '../services/currency_service.dart';
 import '../services/hive_service.dart';
-import '../utils/category_style.dart';
+import '../theme/app_colors.dart';
 import '../utils/ui_helpers.dart';
 import '../widgets/chart/chart_content.dart';
 import '../widgets/chart/chart_range_dialog.dart';
@@ -19,7 +19,6 @@ class ChartScreen extends StatefulWidget {
 }
 
 class _ChartScreenState extends State<ChartScreen> {
-  static const Color _yellow = CategoryStyle.primaryYellow;
   late final ChartController _controller = ChartController();
 
   @override
@@ -45,21 +44,29 @@ class _ChartScreenState extends State<ChartScreen> {
     _controller.setMode(modeMap[v]!);
   }
 
-  Widget _modeMenu() {
+  Widget _modeMenu(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final colors = context.appColors;
+    final isDark = theme.brightness == Brightness.dark;
+
     PopupMenuItem<String> item(String v, String label, bool on) =>
         PopupMenuItem(
           value: v,
           child: Row(
             children: [
-              Expanded(
-                child: Text(label, style: const TextStyle(fontSize: 17)),
-              ),
-              if (on) const Icon(Icons.check, color: _yellow),
+              Expanded(child: Text(label, style: theme.textTheme.bodyLarge)),
+              if (on) Icon(Icons.check, color: colors.income),
             ],
           ),
         );
     return PopupMenuButton<String>(
-      icon: Icon(Icons.calendar_month_outlined, color: T4.text, size: 28),
+      tooltip: 'Chọn kỳ thống kê',
+      icon: Icon(
+        Icons.calendar_month_outlined,
+        color: isDark ? scheme.onSurface : colors.onBrandYellow,
+        size: 26,
+      ),
       onSelected: _onPickMode,
       itemBuilder: (_) => [
         item('week', 'Tuần', _controller.mode == ChartMode.week),
@@ -70,17 +77,21 @@ class _ChartScreenState extends State<ChartScreen> {
     );
   }
 
-  Widget _buildPeriodTabs(List<DateTime> periods) {
+  Widget _buildPeriodTabs(BuildContext context, List<DateTime> periods) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final colors = context.appColors;
+
     Widget tab(String label, bool sel, {String? sub, VoidCallback? onTap}) =>
-        GestureDetector(
+        InkWell(
           onTap: onTap,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             alignment: Alignment.center,
             decoration: BoxDecoration(
               border: Border(
                 bottom: BorderSide(
-                  color: sel ? _yellow : Colors.transparent,
+                  color: sel ? colors.brandYellow : Colors.transparent,
                   width: 3,
                 ),
               ),
@@ -90,14 +101,12 @@ class _ChartScreenState extends State<ChartScreen> {
               children: [
                 Text(
                   label,
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: sel ? FontWeight.w600 : FontWeight.normal,
-                    color: sel ? T4.text : T4.sub,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: sel ? FontWeight.bold : FontWeight.normal,
+                    color: sel ? scheme.onSurface : scheme.onSurfaceVariant,
                   ),
                 ),
-                if (sub != null)
-                  Text(sub, style: TextStyle(fontSize: 12, color: T4.sub)),
+                if (sub != null) Text(sub, style: theme.textTheme.bodySmall),
               ],
             ),
           ),
@@ -139,10 +148,10 @@ class _ChartScreenState extends State<ChartScreen> {
       );
     }
     return Container(
-      height: 60,
+      height: 56,
       decoration: BoxDecoration(
-        color: T4.bg,
-        border: Border(bottom: BorderSide(color: T4.line)),
+        color: scheme.surface,
+        border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
       ),
       child: child,
     );
@@ -151,7 +160,6 @@ class _ChartScreenState extends State<ChartScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: T4.bg,
       body: ListenableBuilder(
         listenable: Listenable.merge([
           _controller,
@@ -177,9 +185,9 @@ class _ChartScreenState extends State<ChartScreen> {
                 labels: const ['Chi tiêu', 'Thu nhập'],
                 index: _controller.isIncome ? 1 : 0,
                 onChanged: (i) => _controller.setIncome(i == 1),
-                trailing: _modeMenu(),
+                trailing: _modeMenu(context),
               ),
-              _buildPeriodTabs(periods),
+              _buildPeriodTabs(context, periods),
               Expanded(
                 child: filtered.isEmpty
                     ? EmptyState(
@@ -187,7 +195,11 @@ class _ChartScreenState extends State<ChartScreen> {
                         message:
                             'Không có dữ liệu ${_controller.isIncome ? 'thu nhập' : 'chi tiêu'}\ntrong kỳ này',
                       )
-                    : ChartContent(sorted: sorted, total: total),
+                    : ChartContent(
+                        sorted: sorted,
+                        total: total,
+                        isIncome: _controller.isIncome,
+                      ),
               ),
             ],
           );

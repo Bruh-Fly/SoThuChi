@@ -1,19 +1,21 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
-import '../services/budget_service.dart';
-import '../utils/ui_helpers.dart';
 
-// Vòng tròn % ngân sách đã dùng
+import 'package:flutter/material.dart';
+
+import '../services/budget_service.dart';
+import '../theme/app_colors.dart';
+import '../utils/ui_helpers.dart';
+import 'common/amount_text.dart';
+
 class BudgetRing extends StatelessWidget {
-  //Nhận dữ liệu tổng hợp về hạn mức, chi tiêu và trạng thái ngân sách
   final BudgetSummary summary;
   const BudgetRing({super.key, required this.summary});
 
   @override
   Widget build(BuildContext context) {
-
-      // Lấy màu hiển thị dựa trên trạng thái ngân sách, chẳng hạn bình thường hoặc vượt hạn mức
-    final color = T4.statusColor(summary.status);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final color = T4.statusColorOf(context, summary.status);
     return SizedBox(
       width: 96,
       height: 96,
@@ -25,17 +27,21 @@ class BudgetRing extends StatelessWidget {
               value: summary.hasBudget ? math.min(1.0, summary.ratio) : 0.0,
               strokeWidth: 5,
               color: color,
-              backgroundColor: T4.line,
+              backgroundColor: scheme.outlineVariant,
             ),
           ),
           Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(summary.hasBudget ? fmtPercent(summary.ratio * 100) : '--',
-                  style: TextStyle(fontSize: 15, color: color)),
+              Text(
+                summary.hasBudget ? fmtPercent(summary.ratio * 100) : '--',
+                style: theme.textTheme.titleSmall?.copyWith(color: color),
+              ),
               const SizedBox(height: 2),
-              Text(T4.statusLabel(summary.status),
-                  style: TextStyle(fontSize: 12, color: T4.sub)),
+              Text(
+                T4.statusLabel(summary.status),
+                style: theme.textTheme.bodySmall,
+              ),
             ],
           ),
         ],
@@ -44,31 +50,38 @@ class BudgetRing extends StatelessWidget {
   }
 }
 
-// Widget nội bộ tạo đường kẻ ngang bằng nhiều đoạn ngắn
 class _Dashed extends StatelessWidget {
   const _Dashed();
+
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, cons) {
-      final n = (cons.maxWidth / 6).floor();
-      return Row(
-        children: List.generate(
-          n,
-          (_) => Expanded(
-              child: Container(height: 1, margin: const EdgeInsets.only(right: 3), color: T4.line)),
-        ),
-      );
-    });
+    final lineColor = Theme.of(context).colorScheme.outlineVariant;
+    return LayoutBuilder(
+      builder: (context, cons) {
+        final n = math.max(1, (cons.maxWidth / 6).floor());
+        return Row(
+          children: List.generate(
+            n,
+            (_) => Expanded(
+              child: Container(
+                height: 1,
+                margin: const EdgeInsets.only(right: 3),
+                color: lineColor,
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 }
 
-// Thẻ ngân sách tiêu đề (+icon) · Ngân sách / Chi tiêu / Còn lại · vòng tròn %.
 class BudgetInfoCard extends StatelessWidget {
   final String title;
   final IconData? icon;
   final Color? iconColor;
   final BudgetSummary summary;
-  final Widget trailing; // chevron (Báo cáo) hoặc bút chì (Ngân sách)
+  final Widget trailing;
   final VoidCallback? onTap;
 
   const BudgetInfoCard({
@@ -81,23 +94,49 @@ class BudgetInfoCard extends StatelessWidget {
     this.onTap,
   });
 
-  Widget _row( String label, String value, {Color? valueColor}) => Row(
-        children: [
-          Text(label, style: TextStyle(fontSize: 16, color: T4.sub)),
-          const Spacer(),
-          Text(value, style: TextStyle(fontSize: 16, color: valueColor ?? T4.text)),
-        ],
-      );
+  Widget _row(
+    BuildContext context,
+    String label,
+    double amount, {
+    Color? valueColor,
+  }) {
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        Text(
+          label,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: AmountText(
+                amount: amount,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: valueColor ?? theme.colorScheme.onSurface,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.appColors;
     final negative = summary.remaining < 0;
+
     return Card(
       margin: EdgeInsets.zero,
-      elevation: 0,
-      color: T4.card,
-      surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -111,15 +150,13 @@ class BudgetInfoCard extends StatelessWidget {
                   if (icon != null) ...[
                     CircleAvatar(
                       radius: 18,
-                      backgroundColor: iconColor ?? T4.yellow,
+                      backgroundColor: iconColor ?? colors.brandYellow,
                       child: Icon(icon, color: Colors.white, size: 20),
                     ),
                     const SizedBox(width: 12),
                   ],
                   Expanded(
-                    child: Text(title,
-                        style: TextStyle(
-                            fontSize: 17, fontWeight: FontWeight.w600, color: T4.text.withValues(alpha: 0.85))),
+                    child: Text(title, style: theme.textTheme.titleMedium),
                   ),
                   trailing,
                 ],
@@ -130,18 +167,29 @@ class BudgetInfoCard extends StatelessWidget {
                   Expanded(
                     child: Column(
                       children: [
-                        _row( 'Ngân sách :', fmtMoney(summary.limit)),
+                        _row(context, 'Ngân sách:', summary.limit),
                         const SizedBox(height: 10),
-                        _row( 'Chi tiêu :', fmtMoney(summary.spent)),
+                        _row(
+                          context,
+                          'Chi tiêu:',
+                          summary.spent,
+                          valueColor: colors.expense,
+                        ),
                         const SizedBox(height: 12),
                         const _Dashed(),
                         const SizedBox(height: 12),
-                        _row( 'Còn lại :', fmtMoney(summary.remaining),
-                            valueColor: negative ? T4.red : T4.text),
+                        _row(
+                          context,
+                          'Còn lại:',
+                          summary.remaining,
+                          valueColor: negative
+                              ? colors.expense
+                              : colors.income,
+                        ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 20),
+                  const SizedBox(width: 16),
                   BudgetRing(summary: summary),
                 ],
               ),
