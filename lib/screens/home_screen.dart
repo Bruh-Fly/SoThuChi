@@ -5,6 +5,7 @@ import 'package:money_checker/screens/chart_screen.dart';
 import 'package:money_checker/screens/report_screen.dart';
 import '../models/expense.dart';
 import '../services/category_service.dart';
+import '../services/currency_service.dart';
 import '../services/hive_service.dart';
 import '../services/account_transaction_service.dart';
 import '../services/transaction_summary_service.dart';
@@ -144,8 +145,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final currencyFormat = NumberFormat("#,###");
-
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -170,10 +169,12 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
       body: ValueListenableBuilder(
-        valueListenable: CategoryService.listenable,
+        valueListenable: CurrencyService.listenable,
         builder: (context, _, _) => ValueListenableBuilder(
-          valueListenable: HiveService.getBox().listenable(),
-          builder: (context, Box<Expense> box, _) {
+          valueListenable: CategoryService.listenable,
+          builder: (context, _, _) => ValueListenableBuilder(
+            valueListenable: HiveService.getBox().listenable(),
+            builder: (context, Box<Expense> box, _) {
           final summary = TransactionSummaryService.summarizeMonth(
             box.values,
             selectedMonth,
@@ -228,19 +229,41 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     _buildSummaryColumn(
                       "Chi tiêu",
-                      currencyFormat.format(totalExpense),
+                      CurrencyService.format(
+                        totalExpense,
+                        currencyCode: summary.currencyCode,
+                      ),
                     ),
                     _buildSummaryColumn(
                       "Thu nhập",
-                      currencyFormat.format(totalIncome),
+                      CurrencyService.format(
+                        totalIncome,
+                        currencyCode: summary.currencyCode,
+                      ),
                     ),
                     _buildSummaryColumn(
                       "Số dư",
-                      currencyFormat.format(balance),
+                      CurrencyService.format(
+                        balance,
+                        currencyCode: summary.currencyCode,
+                      ),
                     ),
                   ],
                 ),
               ),
+              if (summary.hasForeignCurrency)
+                Container(
+                  width: double.infinity,
+                  color: const Color(0xFFFFF8E1),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
+                  child: Text(
+                    'Tổng đang quy đổi tham khảo sang ${summary.currencyCode} theo tỷ giá trong Cài đặt.',
+                    style: const TextStyle(fontSize: 12, color: Colors.black54),
+                  ),
+                ),
 
               // --- 2. DANH SÁCH CHI TIÊU ---
               Expanded(
@@ -300,15 +323,19 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                             ),
                             subtitle: Text(
-                              '${DateFormat('dd/MM/yyyy').format(item.date)}${isTransfer ? ' · Nhận ${currencyFormat.format(item.transferToAmount)} ${item.transferToCurrencyCode}' : ''}',
+                              '${DateFormat('dd/MM/yyyy').format(item.date)}${isTransfer ? ' · Nhận ${CurrencyService.format(item.transferToAmount, currencyCode: item.transferToCurrencyCode)}' : ''}',
                             ),
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
                                   isTransfer
-                                      ? '${currencyFormat.format(item.amount)} ${item.accountCurrencyCode}'
-                                      : "${isIncome ? "" : "-"}${currencyFormat.format(item.amount)}đ",
+                                      ? CurrencyService.format(
+                                          item.amount,
+                                          currencyCode:
+                                              item.accountCurrencyCode,
+                                        )
+                                      : '${isIncome ? '' : '-'}${CurrencyService.format(item.amount, currencyCode: item.accountCurrencyCode)}',
                                   style: const TextStyle(
                                     fontWeight: FontWeight.bold,
                                     fontSize: 16,
@@ -399,6 +426,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           );
         },
+      ),
       ),
       ),
       bottomNavigationBar: BottomAppBar(

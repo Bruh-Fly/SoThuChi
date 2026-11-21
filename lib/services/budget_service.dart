@@ -1,6 +1,6 @@
 import '../models/budget.dart';
 import '../models/expense.dart';
-import '../utils/ui_helpers.dart';
+import 'currency_service.dart';
 import 'hive_service.dart';
 import 'transaction_summary_service.dart';
 
@@ -42,14 +42,20 @@ class BudgetService {
     int month,
     int year,
   ) {
-    return all
-        .where(
-          (e) =>
-              e.isExpense &&
-              categoryOf(e) == category &&
-              _inMonth(e, month, year),
-        )
-        .fold(0.0, (s, e) => s + e.amount);
+    final primary = CurrencyService.primaryCurrency;
+    var total = 0.0;
+    for (final e in all) {
+      if (e.isExpense &&
+          categoryOf(e) == category &&
+          _inMonth(e, month, year)) {
+        final converted = CurrencyService.toPrimary(
+          e.amount,
+          from: e.accountCurrencyCode,
+        );
+        total = CurrencyService.add(total, converted, primary);
+      }
+    }
+    return total;
   }
 
   // Mọi budget của tháng gồm cả ngân sách tổng
@@ -160,7 +166,7 @@ class BudgetService {
       final spent = spentFor(expenses, category, date.month, date.year);
       switch (getBudgetStatus(spent, cat.amountLimit)) {
         case BudgetStatus.exceeded:
-          return 'Bạn đã vượt ngân sách "$category" ${fmtMoney(spent - cat.amountLimit)}đ';
+          return 'Bạn đã vượt ngân sách "$category" ${CurrencyService.format(spent - cat.amountLimit)}';
         case BudgetStatus.warning:
           return 'Ngân sách "$category" đã dùng ${(spent / cat.amountLimit * 100).floor()}%';
         default:
@@ -170,7 +176,7 @@ class BudgetService {
     final m = summarizeMonthly(budgets, expenses, date.month, date.year);
     switch (m.status) {
       case BudgetStatus.exceeded:
-        return 'Bạn đã vượt ngân sách tháng ${fmtMoney(m.spent - m.limit)}đ';
+        return 'Bạn đã vượt ngân sách tháng ${CurrencyService.format(m.spent - m.limit)}';
       case BudgetStatus.warning:
         return 'Ngân sách tháng đã dùng ${(m.ratio * 100).floor()}%';
       default:

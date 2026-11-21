@@ -4,6 +4,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../models/expense.dart';
 import '../services/budget_service.dart';
+import '../services/currency_service.dart';
 import '../services/hive_service.dart';
 import '../utils/category_style.dart';
 import '../utils/ui_helpers.dart';
@@ -232,12 +233,17 @@ class _ChartScreenState extends State<ChartScreen> {
     }).toList(); // Chuyển kết quả lọc thành List<Expense>.
   }
 
-  // Gom nhóm theo danh mục, sắp xếp giảm dần
+  // Gom nhóm theo danh mục (quy đổi về tiền tệ chính), sắp xếp giảm dần
   List<MapEntry<String, double>> _group(List<Expense> items) {
+    final primary = CurrencyService.primaryCurrency;
     final map = <String, double>{};
     for (final e in items) {
       final key = BudgetService.categoryOf(e);
-      map[key] = (map[key] ?? 0) + e.amount;
+      final converted = CurrencyService.toPrimary(
+        e.amount,
+        from: e.accountCurrencyCode,
+      );
+      map[key] = CurrencyService.add(map[key] ?? 0, converted, primary);
     }
     return map.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
   }
@@ -668,7 +674,7 @@ class _ChartScreenState extends State<ChartScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 36),
                         child: FittedBox(
                           child: Text(
-                            fmtCompact(total),
+                            CurrencyService.formatCompact(total),
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
@@ -769,7 +775,7 @@ class _ChartScreenState extends State<ChartScreen> {
                       ),
                     ),
                     Text(
-                      fmtMoney(e.value),
+                      CurrencyService.format(e.value),
                       style: TextStyle(fontSize: 18, color: T4.text),
                     ),
                   ],

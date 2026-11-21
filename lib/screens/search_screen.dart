@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:intl/intl.dart';
 import 'package:money_checker/models/expense.dart';
+import 'package:money_checker/services/currency_service.dart';
 import 'package:money_checker/services/excel_service.dart';
 import 'package:money_checker/services/hive_service.dart';
+import 'package:money_checker/utils/currency_data.dart';
 import 'package:money_checker/utils/error_logger.dart';
 import 'package:money_checker/screens/add_expense_screen.dart';
 
@@ -155,10 +157,14 @@ class _SearchScreenState extends State<SearchScreen> {
                       Expanded(
                         child: TextField(
                           controller: minController,
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          decoration: InputDecoration(
                             labelText: 'Từ số tiền',
-                            suffixText: 'đ',
+                            suffixText: currencyInfo(
+                              CurrencyService.primaryCurrency,
+                            ).symbol,
                           ),
                         ),
                       ),
@@ -166,10 +172,14 @@ class _SearchScreenState extends State<SearchScreen> {
                       Expanded(
                         child: TextField(
                           controller: maxController,
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          decoration: InputDecoration(
                             labelText: 'Đến số tiền',
-                            suffixText: 'đ',
+                            suffixText: currencyInfo(
+                              CurrencyService.primaryCurrency,
+                            ).symbol,
                           ),
                         ),
                       ),
@@ -352,13 +362,16 @@ class _SearchScreenState extends State<SearchScreen> {
                             style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
                           subtitle: Text(
-                            '${isTransfer ? 'Chuyển khoản · Nhận ${NumberFormat('#,###').format(e.transferToAmount)} ${e.transferToCurrencyCode}' : e.category} · ${DateFormat('dd/MM/yyyy').format(e.date)}${e.note.isEmpty ? '' : '\n${e.note}'}',
+                            '${isTransfer ? 'Chuyển khoản · Nhận ${CurrencyService.format(e.transferToAmount, currencyCode: e.transferToCurrencyCode)}' : e.category} · ${DateFormat('dd/MM/yyyy').format(e.date)}${e.note.isEmpty ? '' : '\n${e.note}'}',
                           ),
                           isThreeLine: e.note.isNotEmpty,
                           trailing: Text(
                             isTransfer
-                                ? '${NumberFormat('#,###').format(e.amount)} ${e.accountCurrencyCode}'
-                                : '${e.isIncome ? '+' : '-'}${NumberFormat('#,###').format(e.amount)}đ',
+                                ? CurrencyService.format(
+                                    e.amount,
+                                    currencyCode: e.accountCurrencyCode,
+                                  )
+                                : '${e.isIncome ? '+' : '-'}${CurrencyService.format(e.amount, currencyCode: e.accountCurrencyCode)}',
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               color: isTransfer

@@ -4,6 +4,7 @@ import '../models/account.dart';
 import '../data/accounts/account_icon_catalog.dart';
 import '../services/hive_service.dart';
 import '../services/account_transaction_service.dart';
+import '../services/currency_service.dart';
 import '../utils/currency_data.dart';
 import '../utils/number_input_helper.dart';
 import '../utils/ui_helpers.dart';
@@ -27,88 +28,114 @@ class AccountScreen extends StatelessWidget {
   const AccountScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<Box<Account>>(
-    valueListenable: HiveService.getAccountBox().listenable(),
-    builder: (context, box, _) {
-      final accounts = box.values.toList();
-      final assets = accounts
-          .where((a) => !a.isLiability && a.includeInTotal)
-          .fold<double>(
-            0,
-            (s, a) => s + a.balance * currencyInfo(a.currencyCode).usdRate,
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: CurrencyService.listenable,
+    builder: (context, _, _) => ValueListenableBuilder<Box<Account>>(
+      valueListenable: HiveService.getAccountBox().listenable(),
+      builder: (context, box, _) {
+        final primary = CurrencyService.primaryCurrency;
+        final accounts = box.values.toList();
+        var assets = 0.0;
+        var debts = 0.0;
+        var hasForeign = false;
+        for (final a in accounts) {
+          if (!a.includeInTotal) continue;
+          if (CurrencyService.effectiveCode(a.currencyCode) != primary) {
+            hasForeign = true;
+          }
+          final converted = CurrencyService.toPrimary(
+            a.isLiability ? a.balance.abs() : a.balance,
+            from: a.currencyCode,
           );
-      final debts = accounts
-          .where((a) => a.isLiability && a.includeInTotal)
-          .fold<double>(
-            0,
-            (s, a) =>
-                s + a.balance.abs() * currencyInfo(a.currencyCode).usdRate,
-          );
-      final grouped = <String, List<Account>>{};
-      for (final a in accounts) {
-        (grouped[a.type] ??= []).add(a);
-      }
-      return Column(
-        children: [
-          _AccountSummary(assets: assets, debts: debts),
-          Expanded(
-            child: accounts.isEmpty
-                ? const Center(
-                    child: Text(
-                      'Chưa có tài khoản nào',
-                      style: TextStyle(color: Colors.black54, fontSize: 16),
-                    ),
-                  )
-                : ListView(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    children: [
-                      for (final entry in grouped.entries)
-                        _AccountGroup(title: entry.key, accounts: entry.value),
-                    ],
-                  ),
-          ),
-          Container(
-            color: T4.bg,
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _ActionButton(
-                    label: 'Thêm tài khoản',
-                    icon: Icons.add,
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const AddAccountScreen(),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _ActionButton(
-                    label: 'Quản lý tài khoản',
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const ManageAccountsScreen(),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+          if (a.isLiability) {
+            debts = CurrencyService.add(debts, converted, primary);
+          } else {
+            assets = CurrencyService.add(assets, converted, primary);
+          }
+        }
+        final grouped = <String, List<Account>>{};
+        for (final a in accounts) {
+          (grouped[a.type] ??= []).add(a);
+        }
+        return Column(
+          children: [
+            _AccountSummary(
+              assets: assets,
+              debts: debts,
+              currencyCode: primary,
+              hasForeignCurrency: hasForeign,
             ),
-          ),
-        ],
-      );
-    },
+            Expanded(
+              child: accounts.isEmpty
+                  ? const Center(
+                      child: Text(
+                        'Chưa có tài khoản nào',
+                        style: TextStyle(color: Colors.black54, fontSize: 16),
+                      ),
+                    )
+                  : ListView(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      children: [
+                        for (final entry in grouped.entries)
+                          _AccountGroup(
+                            title: entry.key,
+                            accounts: entry.value,
+                            primaryCurrency: primary,
+                          ),
+                      ],
+                    ),
+            ),
+            Container(
+              color: T4.bg,
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _ActionButton(
+                      label: 'Thêm tài khoản',
+                      icon: Icons.add,
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const AddAccountScreen(),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _ActionButton(
+                      label: 'Quản lý tài khoản',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const ManageAccountsScreen(),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    ),
   );
 }
 
 class _AccountSummary extends StatelessWidget {
   final double assets, debts;
-  const _AccountSummary({required this.assets, required this.debts});
-  String money(double v) => v == 0 ? '0' : fmtMoney(v);
+  final String currencyCode;
+  final bool hasForeignCurrency;
+  const _AccountSummary({
+    required this.assets,
+    required this.debts,
+    required this.currencyCode,
+    required this.hasForeignCurrency,
+  });
+  String money(double v) =>
+      CurrencyService.format(v, currencyCode: currencyCode);
   @override
   Widget build(BuildContext context) => Container(
     color: Colors.white,
@@ -117,15 +144,26 @@ class _AccountSummary extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Tài sản ròng',
+          'Tài sản ròng ($currencyCode)',
           style: TextStyle(color: Colors.grey.shade600, fontSize: 18),
         ),
         const SizedBox(height: 10),
-        Text(
-          money(assets - debts),
-          style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w400),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            money(CurrencyService.subtract(assets, debts, currencyCode)),
+            style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w400),
+          ),
         ),
-        const SizedBox(height: 22),
+        if (hasForeignCurrency) ...[
+          const SizedBox(height: 6),
+          Text(
+            'Quy đổi tham khảo sang $currencyCode theo tỷ giá trong Cài đặt.',
+            style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+          ),
+        ],
+        const SizedBox(height: 20),
         Row(
           children: [
             Expanded(
@@ -183,70 +221,85 @@ class _SummaryCard extends StatelessWidget {
 class _AccountGroup extends StatelessWidget {
   final String title;
   final List<Account> accounts;
-  const _AccountGroup({required this.title, required this.accounts});
+  final String primaryCurrency;
+  const _AccountGroup({
+    required this.title,
+    required this.accounts,
+    required this.primaryCurrency,
+  });
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              title,
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-            ),
-            Text(
-              fmtMoney(
-                accounts.fold(
-                  0.0,
-                  (s, a) =>
-                      s + a.balance * currencyInfo(a.currencyCode).usdRate,
-                ),
-              ),
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                color: Colors.black54,
-              ),
-            ),
-          ],
-        ),
+  Widget build(BuildContext context) {
+    final groupTotal = accounts.fold(
+      0.0,
+      (s, a) => CurrencyService.add(
+        s,
+        CurrencyService.toPrimary(a.balance, from: a.currencyCode),
+        primaryCurrency,
       ),
-      Container(
-        color: Colors.white,
-        child: Column(
-          children: [
-            for (final a in accounts)
-              ListTile(
-                leading: _AccountIcon(account: a),
-                title: Text(a.name, style: const TextStyle(fontSize: 17)),
-                subtitle: Text(
-                  '${a.currencyCode} · ${a.currencyName}',
-                  style: const TextStyle(color: Colors.black54),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+              ),
+              Text(
+                CurrencyService.format(
+                  groupTotal,
+                  currencyCode: primaryCurrency,
                 ),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      '${a.currencyCode} ${fmtMoney(a.balance)}',
-                      style: const TextStyle(fontSize: 16),
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black54,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Container(
+          color: Colors.white,
+          child: Column(
+            children: [
+              for (final a in accounts)
+                ListTile(
+                  leading: _AccountIcon(account: a),
+                  title: Text(a.name, style: const TextStyle(fontSize: 17)),
+                  subtitle: Text(
+                    '${a.currencyCode} · ${a.currencyName}',
+                    style: const TextStyle(color: Colors.black54),
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        CurrencyService.format(
+                          a.balance,
+                          currencyCode: a.currencyCode,
+                        ),
+                        style: const TextStyle(fontSize: 16),
+                      ),
+                      const Icon(Icons.chevron_right, color: Colors.black38),
+                    ],
+                  ),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => AddAccountScreen(account: a),
                     ),
-                    const Icon(Icons.chevron_right, color: Colors.black38),
-                  ],
-                ),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => AddAccountScreen(account: a),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
-      ),
-    ],
-  );
+      ],
+    );
+  }
 }
 
 class _AccountIcon extends StatelessWidget {
@@ -313,7 +366,7 @@ class _AddAccountScreenState extends State<AddAccountScreen> {
       text: a == null ? '0' : formatEditableAmount(a.balance),
     );
     _type = a?.type ?? 'Mặc định';
-    _code = a?.currencyCode ?? 'USD';
+    _code = a?.currencyCode ?? CurrencyService.primaryCurrency;
     _include = a?.includeInTotal ?? true;
     _icon = a?.iconCode ?? accountIcon('Mặc định').codePoint;
   }
