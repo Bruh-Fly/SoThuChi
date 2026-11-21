@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:money_checker/models/expense.dart';
 import 'package:money_checker/services/excel_service.dart';
 import 'package:money_checker/services/hive_service.dart';
+import 'package:money_checker/utils/error_logger.dart';
 import 'package:money_checker/screens/add_expense_screen.dart';
 
 class SearchScreen extends StatefulWidget {
@@ -243,10 +244,15 @@ class _SearchScreenState extends State<SearchScreen> {
                     await ExcelService.exportAndShare(
                       _results(HiveService.getBox().values.toList()),
                     );
-                  } catch (e) {
+                  } catch (e, stackTrace) {
+                    ErrorLogger.log('SearchScreen.exportExcel', e, stackTrace);
                     if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Xuất Excel thất bại: $e')),
+                      const SnackBar(
+                        content: Text(
+                          'Không thể xuất tệp Excel. Vui lòng thử lại.',
+                        ),
+                      ),
                     );
                   } finally {
                     if (mounted) setState(() => _exporting = false);

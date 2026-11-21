@@ -7,6 +7,7 @@ import '../models/account.dart';
 import '../services/account_transaction_service.dart';
 import '../services/category_service.dart';
 import '../services/hive_service.dart';
+import '../utils/error_logger.dart';
 import '../utils/number_input_helper.dart';
 import '../widgets/account/account_picker_sheet.dart';
 import '../widgets/account/account_selection_card.dart';
@@ -229,11 +230,14 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
           context,
         ).showSnackBar(SnackBar(content: Text(error.message)));
       }
-    } catch (error) {
+    } catch (error, stackTrace) {
+      ErrorLogger.log('AddExpenseScreen.save', error, stackTrace);
       if (mounted) {
         setState(() => _saving = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Không thể lưu giao dịch: $error')),
+          const SnackBar(
+            content: Text('Không thể lưu giao dịch. Vui lòng thử lại.'),
+          ),
         );
       }
     }

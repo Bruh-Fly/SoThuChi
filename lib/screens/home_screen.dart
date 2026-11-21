@@ -8,6 +8,7 @@ import '../services/category_service.dart';
 import '../services/hive_service.dart';
 import '../services/account_transaction_service.dart';
 import '../services/transaction_summary_service.dart';
+import '../utils/error_logger.dart';
 import '../widgets/category/category_icon.dart';
 import 'add_expense_screen.dart';
 import 'search_screen.dart';
@@ -363,14 +364,19 @@ class _HomeScreenState extends State<HomeScreen> {
                                         await AccountTransactionService.delete(
                                           item,
                                         );
-                                      } catch (error) {
+                                      } catch (error, stackTrace) {
+                                        ErrorLogger.log(
+                                          'HomeScreen.deleteExpense',
+                                          error,
+                                          stackTrace,
+                                        );
                                         if (context.mounted) {
                                           ScaffoldMessenger.of(
                                             context,
                                           ).showSnackBar(
-                                            SnackBar(
+                                            const SnackBar(
                                               content: Text(
-                                                'Không thể xóa giao dịch: $error',
+                                                'Không thể xóa giao dịch. Vui lòng thử lại.',
                                               ),
                                             ),
                                           );
