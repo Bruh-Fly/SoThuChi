@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:money_checker/screens/pin_lock_screen.dart';
 import 'package:money_checker/screens/search_screen.dart';
+import 'package:money_checker/services/backup_service.dart';
 import 'package:money_checker/services/hive_service.dart';
 import 'package:money_checker/screens/category_settings_screen.dart';
 import 'package:money_checker/services/category_service.dart';
+import 'package:money_checker/utils/error_logger.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -12,6 +15,125 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  bool _busy = false;
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _exportBackup() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await BackupService.exportAndShare();
+      _showMessage('Đã tạo tệp sao lưu JSON.');
+    } catch (error, stackTrace) {
+      ErrorLogger.log('ProfileScreen.exportBackup', error, stackTrace);
+      _showMessage('Không thể xuất bản sao lưu. Vui lòng thử lại.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _importBackup() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final payload = await BackupService.pickAndParseBackupFile();
+      if (payload == null || !mounted) return;
+
+      final mode = await showDialog<RestoreMode>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Chọn cách khôi phục'),
+          content: Text(
+            'Tệp sao lưu hợp lệ (v${payload.schemaVersion}):\n'
+            '• ${payload.expenses.length} giao dịch\n'
+            '• ${payload.accounts.length} tài khoản\n'
+            '• ${payload.categories.length} danh mục\n'
+            '• ${payload.budgets.length} ngân sách\n\n'
+            'Bạn muốn gộp thêm hay thay thế toàn bộ dữ liệu hiện tại?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Hủy'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, RestoreMode.merge),
+              child: const Text('Gộp (bỏ trùng)'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, RestoreMode.replace),
+              child: const Text(
+                'Thay thế toàn bộ',
+                style: TextStyle(color: Colors.red),
+              ),
+            ),
+          ],
+        ),
+      );
+      if (mode == null || !mounted) return;
+
+      if (mode == RestoreMode.replace) {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Xác nhận thay thế dữ liệu'),
+            content: const Text(
+              'Toàn bộ giao dịch, tài khoản, danh mục và ngân sách hiện tại sẽ bị thay thế bằng bản sao lưu này. '
+              'Ứng dụng sẽ tự động tạo bản sao lưu dự phòng dữ liệu hiện tại trước khi ghi.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Hủy'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text(
+                  'Thay thế',
+                  style: TextStyle(color: Colors.red),
+                ),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true || !mounted) return;
+      }
+
+      final result = await BackupService.restore(payload, mode: mode);
+      if (mode == RestoreMode.replace) {
+        _showMessage(
+          'Đã khôi phục ${result.expensesAdded} giao dịch và ${result.accountsAdded} tài khoản.',
+        );
+      } else {
+        _showMessage(
+          'Đã gộp thêm ${result.expensesAdded} giao dịch, ${result.accountsAdded} tài khoản '
+          '(bỏ qua ${result.skippedDuplicates} mục trùng).',
+        );
+      }
+    } on BackupValidationException catch (error) {
+      _showMessage(error.message);
+    } catch (error, stackTrace) {
+      ErrorLogger.log('ProfileScreen.importBackup', error, stackTrace);
+      _showMessage('Không thể khôi phục dữ liệu. Dữ liệu cũ vẫn được giữ nguyên.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  String _lastBackupLabel() {
+    final raw = HiveService.settings.get(BackupService.lastBackupAtKey);
+    if (raw is! String) return 'Chưa từng sao lưu';
+    final parsed = DateTime.tryParse(raw);
+    if (parsed == null) return 'Chưa từng sao lưu';
+    return 'Gần nhất: ${DateFormat('dd/MM/yyyy HH:mm').format(parsed.toLocal())}';
+  }
+
   Future<void> _changePin(bool enabled) async {
     if (enabled) {
       final verified = await Navigator.push<bool>(
@@ -116,6 +238,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       builder: (_) => const CategorySettingsScreen(),
                     ),
                   ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Card(
+            color: Colors.white,
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.backup_outlined),
+                  title: const Text('Sao lưu dữ liệu (JSON)'),
+                  subtitle: Text(_lastBackupLabel()),
+                  trailing: _busy
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.chevron_right),
+                  onTap: _busy ? null : _exportBackup,
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.restore_outlined),
+                  title: const Text('Khôi phục dữ liệu (JSON)'),
+                  subtitle: const Text('Hỗ trợ gộp hoặc thay thế an toàn'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: _busy ? null : _importBackup,
                 ),
               ],
             ),
