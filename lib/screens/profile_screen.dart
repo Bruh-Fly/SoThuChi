@@ -7,7 +7,8 @@ import 'package:money_checker/services/hive_service.dart';
 import 'package:money_checker/services/category_service.dart';
 import 'package:money_checker/utils/currency_data.dart';
 import 'package:money_checker/utils/error_logger.dart';
-import 'package:money_checker/utils/number_input_helper.dart';
+import 'package:money_checker/widgets/common/confirm_dialog.dart';
+import 'package:money_checker/widgets/settings/exchange_rates_sheet.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -80,30 +81,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (mode == null || !mounted) return;
 
       if (mode == RestoreMode.replace) {
-        final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: const Text('Xác nhận thay thế dữ liệu'),
-            content: const Text(
+        final confirmed = await showConfirmDialog(
+          context,
+          title: 'Xác nhận thay thế dữ liệu',
+          content:
               'Toàn bộ giao dịch, tài khoản, danh mục và ngân sách hiện tại sẽ bị thay thế bằng bản sao lưu này. '
               'Ứng dụng sẽ tự động tạo bản sao lưu dự phòng dữ liệu hiện tại trước khi ghi.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Hủy'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: const Text(
-                  'Thay thế',
-                  style: TextStyle(color: Colors.red),
-                ),
-              ),
-            ],
-          ),
+          confirmLabel: 'Thay thế',
         );
-        if (confirmed != true || !mounted) return;
+        if (!confirmed || !mounted) return;
       }
 
       final result = await BackupService.restore(payload, mode: mode);
@@ -151,141 +137,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _manageExchangeRates() async {
-    final primary = CurrencyService.primaryCurrency;
-    final accountCodes = HiveService.getAccountBox().values
-        .map((a) => a.currencyCode.toUpperCase())
-        .toSet();
-    final codes = <String>{
-      ...accountCodes,
-      'USD',
-      'EUR',
-      'GBP',
-      'VND',
-      'JPY',
-      'KRW',
-      'SGD',
-      'THB',
-      'AUD',
-      'CNY',
-    }..remove(primary);
-    final sortedCodes = codes.toList()..sort();
-
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (sheetCtx) => StatefulBuilder(
-        builder: (sheetCtx, setSheetState) => SafeArea(
-          child: SizedBox(
-            height: MediaQuery.sizeOf(sheetCtx).height * .72,
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                  child: Column(
-                    children: [
-                      Text(
-                        'Tỷ giá tham khảo → $primary',
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Chạm vào từng loại tiền để nhập tỷ giá thực tế của bạn.',
-                        style: TextStyle(fontSize: 12, color: Colors.black54),
-                      ),
-                    ],
-                  ),
-                ),
-                const Divider(height: 1),
-                Expanded(
-                  child: ListView.separated(
-                    itemCount: sortedCodes.length,
-                    separatorBuilder: (_, _) => const Divider(height: 1),
-                    itemBuilder: (_, index) {
-                      final code = sortedCodes[index];
-                      final info = currencyInfo(code);
-                      final rate = CurrencyService.exchangeRate(
-                        from: code,
-                        to: primary,
-                      );
-                      final isCustom = CurrencyService.hasCustomRate(code);
-                      return ListTile(
-                        title: Text('$code (${info.symbol}) · ${info.name}'),
-                        subtitle: Text(
-                          '1 $code = ${CurrencyService.format(rate, currencyCode: primary)}'
-                          '${isCustom ? ' · Tùy chỉnh' : ' · Tham khảo'}',
-                        ),
-                        trailing: const Icon(Icons.edit_outlined),
-                        onTap: () async {
-                          final controller = TextEditingController(
-                            text: formatEditableAmount(
-                              CurrencyService.round(rate, primary),
-                            ),
-                          );
-                          final action = await showDialog<String>(
-                            context: sheetCtx,
-                            builder: (dialogCtx) => AlertDialog(
-                              title: Text('Tỷ giá 1 $code sang $primary'),
-                              content: TextField(
-                                controller: controller,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
-                                decoration: InputDecoration(
-                                  labelText: '1 $code bằng bao nhiêu $primary',
-                                  suffixText: primary,
-                                ),
-                              ),
-                              actions: [
-                                if (isCustom)
-                                  TextButton(
-                                    onPressed: () =>
-                                        Navigator.pop(dialogCtx, 'reset'),
-                                    child: const Text('Mặc định'),
-                                  ),
-                                TextButton(
-                                  onPressed: () => Navigator.pop(dialogCtx),
-                                  child: const Text('Hủy'),
-                                ),
-                                TextButton(
-                                  onPressed: () =>
-                                      Navigator.pop(dialogCtx, 'save'),
-                                  child: const Text('Lưu'),
-                                ),
-                              ],
-                            ),
-                          );
-                          final text = controller.text;
-                          controller.dispose();
-                          if (action == 'reset') {
-                            await CurrencyService.removeCustomRate(code);
-                            setSheetState(() {});
-                          } else if (action == 'save') {
-                            final parsed = parseEditableAmount(text);
-                            if (parsed != null && parsed > 0) {
-                              await CurrencyService.setCustomRateToPrimary(
-                                code,
-                                parsed,
-                              );
-                              setSheetState(() {});
-                            } else if (mounted) {
-                              _showMessage('Vui lòng nhập tỷ giá lớn hơn 0.');
-                            }
-                          }
-                        },
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+    await showExchangeRatesSheet(context, onMessage: _showMessage);
     if (mounted) setState(() {});
   }
 
