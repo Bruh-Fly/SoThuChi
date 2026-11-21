@@ -38,36 +38,55 @@ class _PinManagementScreenState extends State<PinManagementScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.white,
-    appBar: AppBar(
-      backgroundColor: const Color(0xFFFFD740),
-      title: Text(
-        widget.enabled ? 'Đổi mã PIN' : 'Bật khóa PIN',
-        style: const TextStyle(color: Colors.black),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.enabled ? 'Đổi mã PIN' : 'Bật khóa PIN'),
       ),
-    ),
-    body: SafeArea(
-      child: Column(
-        children: [
-          const SizedBox(height: 36),
-          Text(
-            widget.enabled ? 'Nhập PIN mới' : 'Tạo mã PIN 4 số',
-            style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: constraints.maxHeight - 40,
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    children: [
+                      const SizedBox(height: 16),
+                      Text(
+                        widget.enabled ? 'Nhập PIN mới' : 'Tạo mã PIN 4 số',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.headlineSmall,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Mã PIN được lưu dưới dạng mã băm có salt trên thiết bị.',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  PinPad(
+                    filledLength: _pin.length,
+                    onKeyPressed: _enter,
+                    trailingKey: '✓',
+                  ),
+                ],
+              ),
+            ),
           ),
-          const SizedBox(height: 8),
-          const Text('Mã PIN được lưu dưới dạng mã băm có salt trên thiết bị.'),
-          const Spacer(),
-          PinPad(
-            filledLength: _pin.length,
-            onKeyPressed: _enter,
-            trailingKey: '✓',
-          ),
-          const SizedBox(height: 20),
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class PinEntryScreen extends StatefulWidget {
@@ -113,31 +132,55 @@ class _PinEntryScreenState extends State<PinEntryScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.white,
-    appBar: AppBar(
-      backgroundColor: const Color(0xFFFFD740),
-      title: Text(widget.title, style: const TextStyle(color: Colors.black)),
-    ),
-    body: SafeArea(
-      child: Column(
-        children: [
-          const SizedBox(height: 44),
-          const Icon(Icons.lock_outline, size: 54),
-          const SizedBox(height: 14),
-          const Text(
-            'Nhập mã PIN 4 số',
-            style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.title)),
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: constraints.maxHeight - 40,
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    children: [
+                      const SizedBox(height: 16),
+                      Icon(
+                        Icons.lock_outline,
+                        size: 48,
+                        color: theme.colorScheme.onSurface,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Nhập mã PIN 4 số',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        _error,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.error,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  PinPad(filledLength: _pin.length, onKeyPressed: _key),
+                ],
+              ),
+            ),
           ),
-          const SizedBox(height: 8),
-          Text(_error, style: const TextStyle(color: Colors.red)),
-          const Spacer(),
-          PinPad(filledLength: _pin.length, onKeyPressed: _key),
-          const SizedBox(height: 20),
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class PinLockGate extends StatefulWidget {

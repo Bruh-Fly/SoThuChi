@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 /// Bàn phím số PIN 4 ký tự dùng chung cho màn tạo/đổi PIN và màn mở khóa.
+/// Responsive theo chiều rộng và hỗ trợ textScaler 2.0 (sửa D-08).
 class PinPad extends StatelessWidget {
   final int filledLength;
   final ValueChanged<String> onKeyPressed;
@@ -15,6 +16,8 @@ class PinPad extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final rows = <List<String>>[
       ['1', '2', '3'],
       ['4', '5', '6'],
@@ -30,38 +33,46 @@ class PinPad extends StatelessWidget {
             4,
             (i) => Container(
               margin: const EdgeInsets.all(10),
-              width: 18,
-              height: 18,
+              width: 16,
+              height: 16,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: filledLength > i ? Colors.black87 : Colors.grey[300],
+                color: filledLength > i
+                    ? scheme.onSurface
+                    : scheme.outlineVariant,
               ),
             ),
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
         for (final row in rows)
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: row
                 .map(
-                  (key) => SizedBox(
-                    width: 76,
-                    height: 66,
-                    child: key.isEmpty
-                        ? const SizedBox.shrink()
-                        : TextButton(
-                            onPressed: key == '✓'
-                                ? null
-                                : () => onKeyPressed(key),
-                            child: Text(
-                              key,
-                              style: const TextStyle(
-                                fontSize: 24,
-                                color: Colors.black87,
+                  (key) => Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 4,
+                      ),
+                      child: key.isEmpty
+                          ? const SizedBox(height: 56)
+                          : SizedBox(
+                              height: 56,
+                              child: TextButton(
+                                onPressed: key == '✓'
+                                    ? null
+                                    : () => onKeyPressed(key),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    key,
+                                    style: theme.textTheme.headlineSmall,
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
+                    ),
                   ),
                 )
                 .toList(),
