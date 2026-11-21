@@ -32,6 +32,8 @@ class ExpenseEntryPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final effectiveCode = CurrencyService.effectiveCode(
       selectedAccount?.currencyCode,
     );
@@ -43,8 +45,8 @@ class ExpenseEntryPanel extends StatelessWidget {
           );
 
     return Container(
-      color: Colors.grey[200],
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      color: scheme.surfaceContainer,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       child: Column(
         children: [
           Row(
@@ -58,7 +60,7 @@ class ExpenseEntryPanel extends StatelessWidget {
                       : AccountIconCatalog.iconByCodePoint(
                           selectedAccount!.iconCode,
                         ),
-                  color: Colors.black54,
+                  color: scheme.onSurfaceVariant,
                 ),
               ),
               Expanded(
@@ -66,7 +68,9 @@ class ExpenseEntryPanel extends StatelessWidget {
                   selectedAccount?.name ?? 'Không gắn tài khoản',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.black54),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
               ),
               if (selectedAccount != null)
@@ -75,24 +79,30 @@ class ExpenseEntryPanel extends StatelessWidget {
                   onPressed: onClearAccount,
                   icon: const Icon(Icons.close, size: 20),
                 ),
-              Text(
-                amountDisplay,
-                style: const TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    amountDisplay,
+                    maxLines: 1,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
                 ),
               ),
             ],
           ),
-          const Divider(color: Colors.grey),
+          const Divider(height: 1),
           TextField(
             controller: noteController,
             onChanged: onNoteChanged,
             onTap: onNoteTap,
             decoration: const InputDecoration(
               hintText: 'Ghi chú: Nhập ghi chú...',
-              hintStyle: TextStyle(color: Colors.grey),
+              filled: false,
               border: InputBorder.none,
               isDense: true,
             ),

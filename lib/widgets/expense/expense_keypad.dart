@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/app_colors.dart';
+
 /// Bàn phím số nhập giao dịch (hỗ trợ phím dấu thập phân `.` hoặc `000` theo loại tiền).
 class ExpenseKeypad extends StatelessWidget {
   final String dateLabel;
@@ -17,48 +19,58 @@ class ExpenseKeypad extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     return Container(
-      color: Colors.grey[300],
-      child: Table(
-        children: [
-          TableRow(
-            children: [
-              _buildNumKey('7'),
-              _buildNumKey('8'),
-              _buildNumKey('9'),
-              _buildNumKey(dateLabel, isAction: true),
-            ],
-          ),
-          TableRow(
-            children: [
-              _buildNumKey('4'),
-              _buildNumKey('5'),
-              _buildNumKey('6'),
-              _buildNumKey('C', isAction: true),
-            ],
-          ),
-          TableRow(
-            children: [
-              _buildNumKey('1'),
-              _buildNumKey('2'),
-              _buildNumKey('3'),
-              _buildNumKey('⌫'),
-            ],
-          ),
-          TableRow(
-            children: [
-              _buildNumKey('0'),
-              _buildNumKey('00'),
-              _buildNumKey(allowDecimal ? '.' : '000'),
-              _buildDoneKey(),
-            ],
-          ),
-        ],
+      color: colors.keypadSurface,
+      child: SafeArea(
+        top: false,
+        child: Table(
+          children: [
+            TableRow(
+              children: [
+                _buildNumKey(context, '7'),
+                _buildNumKey(context, '8'),
+                _buildNumKey(context, '9'),
+                _buildNumKey(context, dateLabel, isAction: true),
+              ],
+            ),
+            TableRow(
+              children: [
+                _buildNumKey(context, '4'),
+                _buildNumKey(context, '5'),
+                _buildNumKey(context, '6'),
+                _buildNumKey(context, 'C', isAction: true),
+              ],
+            ),
+            TableRow(
+              children: [
+                _buildNumKey(context, '1'),
+                _buildNumKey(context, '2'),
+                _buildNumKey(context, '3'),
+                _buildNumKey(context, '⌫'),
+              ],
+            ),
+            TableRow(
+              children: [
+                _buildNumKey(context, '0'),
+                _buildNumKey(context, '00'),
+                _buildNumKey(context, allowDecimal ? '.' : '000'),
+                _buildDoneKey(context),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildNumKey(String text, {bool isAction = false}) {
+  Widget _buildNumKey(
+    BuildContext context,
+    String text, {
+    bool isAction = false,
+  }) {
+    final theme = Theme.of(context);
+    final colors = context.appColors;
     final isDateKey = text == 'Hôm nay' || text.contains('/');
     return TableCell(
       child: InkWell(
@@ -66,17 +78,27 @@ class ExpenseKeypad extends StatelessWidget {
         child: Container(
           height: 50,
           margin: const EdgeInsets.all(2),
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: colors.keypadKeyBg,
             borderRadius: BorderRadius.circular(4),
           ),
           alignment: Alignment.center,
-          child: Text(
-            text,
-            style: TextStyle(
-              fontSize: isAction ? 14 : 20,
-              fontWeight: FontWeight.w500,
-              color: isDateKey ? Colors.orange[700] : Colors.black87,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              text,
+              maxLines: 1,
+              style:
+                  (isAction
+                          ? theme.textTheme.labelLarge
+                          : theme.textTheme.titleLarge)
+                      ?.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: isDateKey
+                            ? colors.warning
+                            : theme.colorScheme.onSurface,
+                      ),
             ),
           ),
         ),
@@ -84,7 +106,8 @@ class ExpenseKeypad extends StatelessWidget {
     );
   }
 
-  Widget _buildDoneKey() {
+  Widget _buildDoneKey(BuildContext context) {
+    final colors = context.appColors;
     return TableCell(
       child: InkWell(
         onTap: onDone,
@@ -92,11 +115,11 @@ class ExpenseKeypad extends StatelessWidget {
           height: 50,
           margin: const EdgeInsets.all(2),
           decoration: BoxDecoration(
-            color: const Color(0xFFFFD740),
+            color: colors.brandYellow,
             borderRadius: BorderRadius.circular(4),
           ),
           alignment: Alignment.center,
-          child: const Icon(Icons.check, color: Colors.black, size: 28),
+          child: Icon(Icons.check, color: colors.onBrandYellow, size: 28),
         ),
       ),
     );

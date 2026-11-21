@@ -260,16 +260,11 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
         selectedDate.year == now.year;
 
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFFFD740),
-        elevation: 0,
+        leadingWidth: 72,
         leading: TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text(
-            'Hủy',
-            style: TextStyle(color: Colors.black, fontSize: 16),
-          ),
+          child: const Text('Hủy'),
         ),
         actions: [
           IconButton(
@@ -278,13 +273,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
             icon: const Icon(Icons.checklist_rtl_outlined, size: 26),
           ),
         ],
-        title: Text(
-          widget.expense != null ? 'Sửa' : 'Thêm',
-          style: const TextStyle(
-            color: Colors.black,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+        title: Text(widget.expense != null ? 'Sửa' : 'Thêm'),
         centerTitle: true,
       ),
       body: Column(
