@@ -1,6 +1,7 @@
 import 'package:hive_flutter/hive_flutter.dart';
 import '../models/expense.dart';
 import '../models/budget.dart';
+import '../models/account.dart';
 
 class HiveService {
   static const String boxName = "expense_box";
@@ -13,13 +14,18 @@ class HiveService {
     if (!Hive.isAdapterRegistered(2)) {
       Hive.registerAdapter(BudgetAdapter());
     }
+    if (!Hive.isAdapterRegistered(1)) {
+      Hive.registerAdapter(AccountAdapter());
+    }
     await Hive.openBox<Expense>(boxName);
     await Hive.openBox<Budget>('budget_box');
+    await Hive.openBox<Account>('account_box');
     await Hive.openBox<dynamic>('app_settings');
   }
 
   static Box<Expense> getBox() => Hive.box<Expense>(boxName);
   static Box<Budget> getBudgetBox() => Hive.box<Budget>('budget_box');
+  static Box<Account> getAccountBox() => Hive.box<Account>('account_box');
 
   static Box<dynamic> get settings => Hive.box<dynamic>('app_settings');
 
@@ -52,14 +58,14 @@ class HiveService {
   // 5. Tính tổng Thu
   static double getTotalIncome(List<Expense> list) {
     return list
-        .where((e) => e.isIncome)
+        .where((e) => e.isIncome && !e.isTransfer)
         .fold(0.0, (sum, item) => sum + item.amount);
   }
 
   // 6. Tính tổng Chi
   static double getTotalExpense(List<Expense> list) {
     return list
-        .where((e) => !e.isIncome)
+        .where((e) => e.isExpense)
         .fold(0.0, (sum, item) => sum + item.amount);
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:money_checker/screens/home_screen.dart';
 import 'package:money_checker/services/hive_service.dart'; // Import cái này vào
+import 'package:money_checker/services/category_service.dart';
 import 'package:money_checker/screens/pin_lock_screen.dart';
 
 void main() async {
@@ -8,6 +9,7 @@ void main() async {
 
   // Gọi duy nhất dòng này để khởi tạo, đăng ký adapter và mở box
   await HiveService.init();
+  await CategoryService.initialize();
 
   runApp(const MyApp());
 }

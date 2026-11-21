@@ -221,6 +221,7 @@ class _ChartScreenState extends State<ChartScreen> {
     // Lọc từng giao dịch và chỉ giữ lại những giao dịch thỏa mãn điều kiện.
     return all.where((x) {
       // Loại bỏ giao dịch nếu không cùng loại với chế độ đang xem (thu hoặc chi).
+      if (x.isTransfer) return false;
       if (x.isIncome != _isIncome) return false;
 
       // Chuẩn hóa ngày giao dịch về đầu ngày trước khi so sánh.
@@ -524,7 +525,7 @@ class _ChartScreenState extends State<ChartScreen> {
         onPressed: () => Navigator.push(
           context,
           PageRouteBuilder(
-            pageBuilder: (context, _, __) => const AddExpenseScreen(),
+            pageBuilder: (context, _, _) => const AddExpenseScreen(),
             transitionDuration: Duration.zero,
             reverseTransitionDuration: Duration.zero,
           ),
@@ -667,7 +668,7 @@ class _ChartScreenState extends State<ChartScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 36),
                         child: FittedBox(
                           child: Text(
-                            '+${fmtCompact(total)}',
+                            fmtCompact(total),
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
@@ -819,7 +820,7 @@ class _ChartScreenState extends State<ChartScreen> {
               Navigator.pushReplacement(
                 context,
                 PageRouteBuilder(
-                  pageBuilder: (_, __, ___) => const HomeScreen(),
+                  pageBuilder: (_, _, _) => const HomeScreen(),
                   transitionDuration: Duration.zero,
                   reverseTransitionDuration: Duration.zero,
                 ),
@@ -831,7 +832,7 @@ class _ChartScreenState extends State<ChartScreen> {
               Navigator.pushReplacement(
                 context,
                 PageRouteBuilder(
-                  pageBuilder: (_, __, ___) => const ReportScreen(),
+                  pageBuilder: (_, _, _) => const ReportScreen(),
                   transitionDuration: Duration.zero,
                   reverseTransitionDuration: Duration.zero,
                 ),

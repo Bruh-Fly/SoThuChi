@@ -13,6 +13,7 @@ import 'home_screen.dart';
 import 'add_expense_screen.dart';
 import 'chart_screen.dart';
 import 'profile_screen.dart';
+import 'account_screen.dart';
 
 // Phân tích | Tài khoản · "Thống kê hàng tháng" · "Ngân sách hàng tháng"
 class ReportScreen extends StatefulWidget {
@@ -94,24 +95,19 @@ class _ReportScreenState extends State<ReportScreen> {
                       selectedYear,
                     );
 
+                    if (currentTab == 1) return const AccountScreen();
                     return SingleChildScrollView(
                       padding: const EdgeInsets.all(16),
                       child: Column(
                         children: [
                           _statsCard(expense, income),
                           const SizedBox(height: 18),
-                          if (currentTab == 0)
-                            BudgetInfoCard(
-                              title: 'Ngân sách hàng tháng',
-                              summary: summary,
-                              trailing: Icon(
-                                Icons.chevron_right,
-                                color: T4.sub,
-                              ),
-                              onTap: _openBudget,
-                            )
-                          else
-                            _accountPlaceholder(),
+                          BudgetInfoCard(
+                            title: 'Ngân sách hàng tháng',
+                            summary: summary,
+                            trailing: Icon(Icons.chevron_right, color: T4.sub),
+                            onTap: _openBudget,
+                          ),
                         ],
                       ),
                     );
@@ -129,7 +125,7 @@ class _ReportScreenState extends State<ReportScreen> {
         onPressed: () => Navigator.push(
           context,
           PageRouteBuilder(
-            pageBuilder: (context, _, __) => const AddExpenseScreen(),
+            pageBuilder: (context, _, _) => const AddExpenseScreen(),
             transitionDuration: Duration.zero,
             reverseTransitionDuration: Duration.zero,
           ),
@@ -214,24 +210,6 @@ class _ReportScreenState extends State<ReportScreen> {
     );
   }
 
-  // Tab Tài khoản
-  Widget _accountPlaceholder() {
-    return Padding(
-      padding: const EdgeInsets.only(top: 40),
-      child: Column(
-        children: [
-          Icon(Icons.account_balance_wallet_outlined, size: 72, color: T4.line),
-          const SizedBox(height: 12),
-          Text(
-            'Tính năng Quản lý Tài khoản\nđang được phát triển bởi TV3',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: T4.sub, fontSize: 15),
-          ),
-        ],
-      ),
-    );
-  }
-
   // Bottom nav
   Widget _buildBottomBar() {
     return BottomAppBar(
@@ -247,7 +225,7 @@ class _ReportScreenState extends State<ReportScreen> {
               Navigator.pushReplacement(
                 context,
                 PageRouteBuilder(
-                  pageBuilder: (context, _, __) => const HomeScreen(),
+                  pageBuilder: (context, _, _) => const HomeScreen(),
                   transitionDuration: Duration.zero,
                   reverseTransitionDuration: Duration.zero,
                 ),
@@ -257,7 +235,7 @@ class _ReportScreenState extends State<ReportScreen> {
               Navigator.pushReplacement(
                 context,
                 PageRouteBuilder(
-                  pageBuilder: (context, _, __) => const ChartScreen(),
+                  pageBuilder: (context, _, _) => const ChartScreen(),
                   transitionDuration: Duration.zero,
                   reverseTransitionDuration: Duration.zero,
                 ),

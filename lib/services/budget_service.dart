@@ -31,20 +31,26 @@ class BudgetService {
       e.date.month == month && e.date.year == year;
 
   static double totalExpense(Iterable<Expense> all, int month, int year) => all
-      .where((e) => !e.isIncome && _inMonth(e, month, year))
+      .where((e) => e.isExpense && _inMonth(e, month, year))
       .fold(0.0, (s, e) => s + e.amount);
 
   static double totalIncome(Iterable<Expense> all, int month, int year) => all
-      .where((e) => e.isIncome && _inMonth(e, month, year))
+      .where((e) => e.isIncome && !e.isTransfer && _inMonth(e, month, year))
       .fold(0.0, (s, e) => s + e.amount);
 
   static double spentFor(
-      Iterable<Expense> all, String category, int month, int year) {
+    Iterable<Expense> all,
+    String category,
+    int month,
+    int year,
+  ) {
     return all
-        .where((e) =>
-            !e.isIncome &&
-            categoryOf(e) == category &&
-            _inMonth(e, month, year))
+        .where(
+          (e) =>
+              e.isExpense &&
+              categoryOf(e) == category &&
+              _inMonth(e, month, year),
+        )
         .fold(0.0, (s, e) => s + e.amount);
   }
 
@@ -53,11 +59,22 @@ class BudgetService {
       all.where((b) => b.month == month && b.year == year).toList();
 
   // Chỉ các ngân sách theo danh mục (bỏ ngân sách tổng)
-  static List<Budget> categoryBudgets(Iterable<Budget> all, int month, int year) =>
-      budgetsOf(all, month, year).where((b) => b.category != monthlyKey).toList();
+  static List<Budget> categoryBudgets(
+    Iterable<Budget> all,
+    int month,
+    int year,
+  ) => budgetsOf(
+    all,
+    month,
+    year,
+  ).where((b) => b.category != monthlyKey).toList();
 
   static Budget? findBudget(
-      Iterable<Budget> all, String category, int month, int year) {
+    Iterable<Budget> all,
+    String category,
+    int month,
+    int year,
+  ) {
     for (final b in all) {
       if (b.category == category && b.month == month && b.year == year) {
         return b;
@@ -71,47 +88,75 @@ class BudgetService {
 
   // Ngân sách hàng tháng: hạn mức tổng so với TỔNG chi của tháng
   static BudgetSummary summarizeMonthly(
-      Iterable<Budget> budgets, Iterable<Expense> expenses, int month, int year) {
+    Iterable<Budget> budgets,
+    Iterable<Expense> expenses,
+    int month,
+    int year,
+  ) {
     final b = monthlyBudget(budgets, month, year);
-    return BudgetSummary(b?.amountLimit ?? 0, totalExpense(expenses, month, year));
+    return BudgetSummary(
+      b?.amountLimit ?? 0,
+      totalExpense(expenses, month, year),
+    );
   }
 
   // Ngân sách của một danh mục
-  static BudgetSummary summarizeCategory(Iterable<Budget> budgets,
-      Iterable<Expense> expenses, String category, int month, int year) {
+  static BudgetSummary summarizeCategory(
+    Iterable<Budget> budgets,
+    Iterable<Expense> expenses,
+    String category,
+    int month,
+    int year,
+  ) {
     final b = findBudget(budgets, category, month, year);
     return BudgetSummary(
-        b?.amountLimit ?? 0, spentFor(expenses, category, month, year));
+      b?.amountLimit ?? 0,
+      spentFor(expenses, category, month, year),
+    );
   }
 
-  // Ghi dữ liệu (Hive) 
+  // Ghi dữ liệu (Hive)
   static Future<void> setBudget(
-      String category, double amount, int month, int year) async {
+    String category,
+    double amount,
+    int month,
+    int year,
+  ) async {
     final box = HiveService.getBudgetBox();
     final existing = findBudget(box.values, category, month, year);
     if (existing != null) {
       existing.amountLimit = amount;
       await existing.save();
     } else {
-      await box.add(Budget(
-        id: DateTime.now().microsecondsSinceEpoch.toString(),
-        category: category,
-        amountLimit: amount,
-        month: month,
-        year: year,
-      ));
+      await box.add(
+        Budget(
+          id: DateTime.now().microsecondsSinceEpoch.toString(),
+          category: category,
+          amountLimit: amount,
+          month: month,
+          year: year,
+        ),
+      );
     }
   }
 
   static Future<void> removeBudget(String category, int month, int year) async {
-    final b = findBudget(HiveService.getBudgetBox().values, category, month, year);
+    final b = findBudget(
+      HiveService.getBudgetBox().values,
+      category,
+      month,
+      year,
+    );
     if (b != null) await b.delete();
   }
 
-
   // Nội dung cảnh báo sau khi thêm/sửa một khoản chi, hoặc null nếu không cần
-  static String? alertMessageFrom(Iterable<Budget> budgets,
-      Iterable<Expense> expenses, String category, DateTime date) {
+  static String? alertMessageFrom(
+    Iterable<Budget> budgets,
+    Iterable<Expense> expenses,
+    String category,
+    DateTime date,
+  ) {
     final cat = findBudget(budgets, category, date.month, date.year);
     if (cat != null) {
       final spent = spentFor(expenses, category, date.month, date.year);
@@ -137,6 +182,10 @@ class BudgetService {
 
   // Bản dùng dữ liệu Hive thật
   static String? alertMessage(String category, DateTime date) =>
-      alertMessageFrom(HiveService.getBudgetBox().values,
-          HiveService.getBox().values, category, date);
+      alertMessageFrom(
+        HiveService.getBudgetBox().values,
+        HiveService.getBox().values,
+        category,
+        date,
+      );
 }

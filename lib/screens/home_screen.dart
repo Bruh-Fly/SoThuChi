@@ -1,11 +1,11 @@
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:intl/intl.dart';
 import 'package:money_checker/screens/chart_screen.dart';
-import 'package:money_checker/screens/report_screen.dart'; 
+import 'package:money_checker/screens/report_screen.dart';
 import '../models/expense.dart';
 import '../services/hive_service.dart';
+import '../services/account_transaction_service.dart';
 import 'add_expense_screen.dart';
 import 'search_screen.dart';
 import 'profile_screen.dart';
@@ -23,31 +23,56 @@ class _HomeScreenState extends State<HomeScreen> {
   // HÀM MAP ICON ĐỘNG DỰA TRÊN TÊN DANH MỤC ĐÃ LƯU
   IconData _getCategoryIcon(String title) {
     switch (title) {
-      case "Mua sắm": return Icons.shopping_cart;
-      case "Đồ ăn": return Icons.restaurant;
-      case "Điện thoại": return Icons.phone_android;
-      case "Giải trí": return Icons.videogame_asset;
-      case "Giáo dục": return Icons.school;
-      case "Sắc đẹp": return Icons.content_cut;
-      case "Thể thao": return Icons.directions_run;
-      case "Xã hội": return Icons.groups;
-      case "Đi lại": return Icons.directions_bus;
-      case "Quần áo": return Icons.checkroom;
-      case "Ô tô": return Icons.directions_car;
-      case "Rượu": return Icons.local_bar;
-      case "Thuốc lá": return Icons.smoking_rooms;
-      case "Thiết bị điện tử": return Icons.computer;
-      case "Du lịch": return Icons.flight;
-      case "Sức khỏe": return Icons.favorite;
-      case "Lương": return Icons.attach_money;
-      case "Thưởng": return Icons.card_giftcard;
-      case "Đầu tư": return Icons.show_chart;
-      case "Bán hàng": return Icons.store;
-      case "Tiền phụ cấp": return Icons.account_balance_wallet;
-      case "Tiền lãi": return Icons.savings;
-      case "Quà tặng": return Icons.redeem;
-      case "Khoản đầu tư": return Icons.trending_up;
-      default: return Icons.monetization_on;
+      case "Mua sắm":
+        return Icons.shopping_cart;
+      case "Đồ ăn":
+        return Icons.restaurant;
+      case "Điện thoại":
+        return Icons.phone_android;
+      case "Giải trí":
+        return Icons.videogame_asset;
+      case "Giáo dục":
+        return Icons.school;
+      case "Sắc đẹp":
+        return Icons.content_cut;
+      case "Thể thao":
+        return Icons.directions_run;
+      case "Xã hội":
+        return Icons.groups;
+      case "Đi lại":
+        return Icons.directions_bus;
+      case "Quần áo":
+        return Icons.checkroom;
+      case "Ô tô":
+        return Icons.directions_car;
+      case "Rượu":
+        return Icons.local_bar;
+      case "Thuốc lá":
+        return Icons.smoking_rooms;
+      case "Thiết bị điện tử":
+        return Icons.computer;
+      case "Du lịch":
+        return Icons.flight;
+      case "Sức khỏe":
+        return Icons.favorite;
+      case "Lương":
+        return Icons.attach_money;
+      case "Thưởng":
+        return Icons.card_giftcard;
+      case "Đầu tư":
+        return Icons.show_chart;
+      case "Bán hàng":
+        return Icons.store;
+      case "Tiền phụ cấp":
+        return Icons.account_balance_wallet;
+      case "Tiền lãi":
+        return Icons.savings;
+      case "Quà tặng":
+        return Icons.redeem;
+      case "Khoản đầu tư":
+        return Icons.trending_up;
+      default:
+        return Icons.monetization_on;
     }
   }
 
@@ -62,9 +87,10 @@ class _HomeScreenState extends State<HomeScreen> {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: const ColorScheme.light(
-                primary: Color(0xFFFFD740),
-                onPrimary: Colors.black,
-                onSurface: Colors.black),
+              primary: Color(0xFFFFD740),
+              onPrimary: Colors.black,
+              onSurface: Colors.black,
+            ),
           ),
           child: child!,
         );
@@ -91,7 +117,9 @@ class _HomeScreenState extends State<HomeScreen> {
         return Align(
           alignment: Alignment.topCenter,
           child: Container(
-            margin: EdgeInsets.only(top: kToolbarHeight + MediaQuery.of(context).padding.top),
+            margin: EdgeInsets.only(
+              top: kToolbarHeight + MediaQuery.of(context).padding.top,
+            ),
             color: Colors.white,
             child: Material(
               color: Colors.transparent,
@@ -100,8 +128,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   ListTile(
                     leading: const Icon(Icons.menu_book, color: Colors.black87),
-                    title: const Text("Mặc định", style: TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: const Text("Sổ quỹ cá nhân", style: TextStyle(fontSize: 12, color: Colors.grey)),
+                    title: const Text(
+                      "Mặc định",
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: const Text(
+                      "Sổ quỹ cá nhân",
+                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                    ),
                     trailing: const Icon(Icons.check, color: Colors.black87),
                     onTap: () {
                       Navigator.pop(context);
@@ -110,8 +144,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   const Divider(height: 1),
                   ListTile(
                     leading: const Icon(Icons.menu_book, color: Colors.black87),
-                    title: const Text("Sổ quỹ của đội", style: TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: const Text("Chia sẻ với nhiều người", style: TextStyle(fontSize: 12, color: Colors.grey)),
+                    title: const Text(
+                      "Sổ quỹ của đội",
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: const Text(
+                      "Chia sẻ với nhiều người",
+                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                    ),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -125,8 +165,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   const Divider(height: 1),
                   ListTile(
                     leading: const Icon(Icons.menu_book, color: Colors.black87),
-                    title: const Text("Sổ quỹ kinh doanh", style: TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: const Text("Thích hợp cho mục đích kinh doanh", style: TextStyle(fontSize: 12, color: Colors.grey)),
+                    title: const Text(
+                      "Sổ quỹ kinh doanh",
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: const Text(
+                      "Thích hợp cho mục đích kinh doanh",
+                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                    ),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -147,13 +193,18 @@ class _HomeScreenState extends State<HomeScreen> {
                             onPressed: () {},
                             style: TextButton.styleFrom(
                               backgroundColor: const Color(0xFFF5F5F5),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
                               padding: const EdgeInsets.symmetric(vertical: 12),
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const Text("Thêm", style: TextStyle(color: Colors.black87)),
+                                const Text(
+                                  "Thêm",
+                                  style: TextStyle(color: Colors.black87),
+                                ),
                                 const SizedBox(width: 6),
                                 _buildVipBadge(),
                               ],
@@ -166,10 +217,15 @@ class _HomeScreenState extends State<HomeScreen> {
                             onPressed: () {},
                             style: TextButton.styleFrom(
                               backgroundColor: const Color(0xFFF5F5F5),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
                               padding: const EdgeInsets.symmetric(vertical: 12),
                             ),
-                            child: const Text("Tham gia", style: TextStyle(color: Colors.black87)),
+                            child: const Text(
+                              "Tham gia",
+                              style: TextStyle(color: Colors.black87),
+                            ),
                           ),
                         ),
                       ],
@@ -197,38 +253,45 @@ class _HomeScreenState extends State<HomeScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFD740).withOpacity(0.5),
+        color: const Color(0xFFFFD740).withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(12),
       ),
       child: const Text(
         "VIP",
-        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, fontStyle: FontStyle.italic, color: Colors.black87),
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.bold,
+          fontStyle: FontStyle.italic,
+          color: Colors.black87,
+        ),
       ),
     );
   }
 
   void _showYearpicker(BuildContext context) {
     showDialog(
-        context: context,
-        builder: (BuildContext context) {
-          return AlertDialog(
-            title: const Text("Chọn năm"),
-            content: SizedBox(
-              width: 300,
-              height: 300,
-              child: YearPicker(
-                  firstDate: DateTime(2000),
-                  lastDate: DateTime(2101),
-                  selectedDate: DateTime(selectedYear, 1, 1),
-                  onChanged: (DateTime datetime) {
-                    setState(() {
-                      selectedYear = datetime.year;
-                    });
-                    Navigator.pop(context);
-                  }),
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text("Chọn năm"),
+          content: SizedBox(
+            width: 300,
+            height: 300,
+            child: YearPicker(
+              firstDate: DateTime(2000),
+              lastDate: DateTime(2101),
+              selectedDate: DateTime(selectedYear, 1, 1),
+              onChanged: (DateTime datetime) {
+                setState(() {
+                  selectedYear = datetime.year;
+                });
+                Navigator.pop(context);
+              },
             ),
-          );
-        });
+          ),
+        );
+      },
+    );
   }
 
   void _showMonthPicker(BuildContext context) {
@@ -243,7 +306,10 @@ class _HomeScreenState extends State<HomeScreen> {
           height: 250,
           child: Column(
             children: [
-              const Text("Chọn tháng", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              const Text(
+                "Chọn tháng",
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
               const Divider(),
               Expanded(
                 child: GridView.builder(
@@ -265,14 +331,18 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Container(
                         margin: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
-                          color: isSelected ? const Color(0xFFFFD740) : Colors.transparent,
+                          color: isSelected
+                              ? const Color(0xFFFFD740)
+                              : Colors.transparent,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         alignment: Alignment.center,
                         child: Text(
                           "Thg $month",
                           style: TextStyle(
-                            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                            fontWeight: isSelected
+                                ? FontWeight.bold
+                                : FontWeight.normal,
                           ),
                         ),
                       ),
@@ -296,16 +366,28 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         backgroundColor: const Color(0xFFFFD740),
         elevation: 0,
-        leading: IconButton(onPressed: () {
+        leading: IconButton(
+          onPressed: () {
             _showLedgerMenu(context);
-        }, icon: const Icon(Icons.menu, color: Colors.black,)),
-        title: const Text("Sổ thu chi", style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+          },
+          icon: const Icon(Icons.menu, color: Colors.black),
+        ),
+        title: const Text(
+          "Sổ thu chi",
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+        ),
         actions: [
-          IconButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen())), icon: const Icon(Icons.search, color: Colors.black)),
+          IconButton(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const SearchScreen()),
+            ),
+            icon: const Icon(Icons.search, color: Colors.black),
+          ),
           IconButton(
             onPressed: () => _selectDate(context),
             icon: const Icon(Icons.calendar_month, color: Colors.black),
-          )
+          ),
         ],
       ),
       body: ValueListenableBuilder(
@@ -315,14 +397,16 @@ class _HomeScreenState extends State<HomeScreen> {
 
           // LỌC: Chỉ lấy data thuộc tháng và năm đang chọn
           final expenses = allExpensesList.where((item) {
-            return item.date.month == selectedMonth && item.date.year == selectedYear;
+            return item.date.month == selectedMonth &&
+                item.date.year == selectedYear;
           }).toList();
 
           // TÍNH TOÁN TỔNG SỐ TIỀN
           double totalIncome = 0;
           double totalExpense = 0;
           for (var item in expenses) {
-            if (item.isIncome ?? false) {
+            if (item.isTransfer) continue;
+            if (item.isIncome) {
               totalIncome += item.amount;
             } else {
               totalExpense += item.amount;
@@ -347,21 +431,43 @@ class _HomeScreenState extends State<HomeScreen> {
                         children: [
                           GestureDetector(
                             onTap: () => _showYearpicker(context),
-                            child: Text("$selectedYear", style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                            child: Text(
+                              "$selectedYear",
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Colors.black54,
+                              ),
+                            ),
                           ),
                           const SizedBox(height: 4),
                           Row(
                             children: [
-                              Text("Thg $selectedMonth", style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black)),
+                              Text(
+                                "Thg $selectedMonth",
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black,
+                                ),
+                              ),
                               const Icon(Icons.arrow_drop_down, size: 20),
                             ],
                           ),
                         ],
                       ),
                     ),
-                    _buildSummaryColumn("Chi tiêu", currencyFormat.format(totalExpense)),
-                    _buildSummaryColumn("Thu nhập", currencyFormat.format(totalIncome)),
-                    _buildSummaryColumn("Số dư", currencyFormat.format(balance)),
+                    _buildSummaryColumn(
+                      "Chi tiêu",
+                      currencyFormat.format(totalExpense),
+                    ),
+                    _buildSummaryColumn(
+                      "Thu nhập",
+                      currencyFormat.format(totalIncome),
+                    ),
+                    _buildSummaryColumn(
+                      "Số dư",
+                      currencyFormat.format(balance),
+                    ),
                   ],
                 ),
               ),
@@ -369,41 +475,75 @@ class _HomeScreenState extends State<HomeScreen> {
               // --- 2. DANH SÁCH CHI TIÊU ---
               Expanded(
                 child: expenses.isEmpty
-                    ? const Center(child: Text("Chưa có chi tiêu nào trong tháng này"))
+                    ? const Center(
+                        child: Text("Chưa có chi tiêu nào trong tháng này"),
+                      )
                     : ListView.builder(
                         itemCount: expenses.length,
                         itemBuilder: (context, index) {
                           final item = expenses[index];
-                          final isIncome = item.isIncome ?? false;
+                          final isIncome = item.isIncome;
+                          final isTransfer = item.isTransfer;
                           final originalIndex = allExpensesList.indexOf(item);
 
                           return ListTile(
                             leading: CircleAvatar(
-                              backgroundColor: isIncome ? Colors.pink[100] : Colors.orange[100],
+                              backgroundColor: isTransfer
+                                  ? Colors.blueGrey[100]
+                                  : isIncome
+                                  ? Colors.pink[100]
+                                  : Colors.orange[100],
                               child: Icon(
-                                _getCategoryIcon(item.title), 
-                                color: isIncome ? Colors.pink : Colors.orange,
+                                isTransfer
+                                    ? Icons.swap_horiz
+                                    : _getCategoryIcon(item.title),
+                                color: isTransfer
+                                    ? Colors.blueGrey
+                                    : isIncome
+                                    ? Colors.pink
+                                    : Colors.orange,
                               ),
                             ),
-                            title: Text(item.title, style: const TextStyle(fontWeight: FontWeight.w500)),
-                            subtitle: Text(DateFormat('dd/MM/yyyy').format(item.date)),
+                            title: Text(
+                              isTransfer
+                                  ? '${item.accountName} → ${item.transferToAccountName}'
+                                  : item.title,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            subtitle: Text(
+                              '${DateFormat('dd/MM/yyyy').format(item.date)}${isTransfer ? ' · Nhận ${currencyFormat.format(item.transferToAmount)} ${item.transferToCurrencyCode}' : ''}',
+                            ),
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  "${isIncome ? "" : "-"}${currencyFormat.format(item.amount)}đ",
-                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                                  isTransfer
+                                      ? '${currencyFormat.format(item.amount)} ${item.accountCurrencyCode}'
+                                      : "${isIncome ? "" : "-"}${currencyFormat.format(item.amount)}đ",
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
                                 ),
                                 IconButton(
                                   onPressed: () {
                                     Navigator.push(
                                       context,
                                       MaterialPageRoute(
-                                        builder: (_) => AddExpenseScreen(expense: item, index: originalIndex),
+                                        builder: (_) => AddExpenseScreen(
+                                          expense: item,
+                                          index: originalIndex,
+                                        ),
                                       ),
                                     );
                                   },
-                                  icon: const Icon(Icons.edit, color: Colors.blue, size: 20),
+                                  icon: const Icon(
+                                    Icons.edit,
+                                    color: Colors.blue,
+                                    size: 20,
+                                  ),
                                 ),
                                 IconButton(
                                   onPressed: () async {
@@ -411,24 +551,53 @@ class _HomeScreenState extends State<HomeScreen> {
                                       context: context,
                                       builder: (ctx) => AlertDialog(
                                         title: const Text("Xác nhận xóa"),
-                                        content: const Text("Bạn có muốn xóa giao dịch này?"),
+                                        content: const Text(
+                                          "Bạn có muốn xóa giao dịch này?",
+                                        ),
                                         actions: [
                                           TextButton(
-                                            onPressed: () => Navigator.pop(ctx, false),
+                                            onPressed: () =>
+                                                Navigator.pop(ctx, false),
                                             child: const Text("Hủy"),
                                           ),
                                           TextButton(
-                                            onPressed: () => Navigator.pop(ctx, true),
-                                            child: const Text("Xóa", style: TextStyle(color: Colors.red)),
+                                            onPressed: () =>
+                                                Navigator.pop(ctx, true),
+                                            child: const Text(
+                                              "Xóa",
+                                              style: TextStyle(
+                                                color: Colors.red,
+                                              ),
+                                            ),
                                           ),
                                         ],
                                       ),
                                     );
                                     if (confirm == true) {
-                                      box.deleteAt(originalIndex);
+                                      try {
+                                        await AccountTransactionService.delete(
+                                          item,
+                                        );
+                                      } catch (error) {
+                                        if (context.mounted) {
+                                          ScaffoldMessenger.of(
+                                            context,
+                                          ).showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                'Không thể xóa giao dịch: $error',
+                                              ),
+                                            ),
+                                          );
+                                        }
+                                      }
                                     }
                                   },
-                                  icon: const Icon(Icons.delete, color: Colors.red, size: 20),
+                                  icon: const Icon(
+                                    Icons.delete,
+                                    color: Colors.red,
+                                    size: 20,
+                                  ),
                                 ),
                               ],
                             ),
@@ -451,34 +620,53 @@ class _HomeScreenState extends State<HomeScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               _buildBottomNavItem(Icons.description, "Trang chủ", true, () {
-                Navigator.pushReplacement(context, PageRouteBuilder(
-                  pageBuilder: (context, animation, secondaryAnimation) => const HomeScreen(),
-                  transitionDuration: Duration.zero,
-                  reverseTransitionDuration: Duration.zero,
-                ));
-              }),
-              _buildBottomNavItem(Icons.pie_chart_outline, "Biểu đồ", false, () {
                 Navigator.pushReplacement(
                   context,
                   PageRouteBuilder(
-                    pageBuilder: (context, animation, secondaryAnimation) => const ChartScreen(),
+                    pageBuilder: (context, animation, secondaryAnimation) =>
+                        const HomeScreen(),
                     transitionDuration: Duration.zero,
                     reverseTransitionDuration: Duration.zero,
-                  )
+                  ),
                 );
               }),
-              const SizedBox(width: 40), 
+              _buildBottomNavItem(
+                Icons.pie_chart_outline,
+                "Biểu đồ",
+                false,
+                () {
+                  Navigator.pushReplacement(
+                    context,
+                    PageRouteBuilder(
+                      pageBuilder: (context, animation, secondaryAnimation) =>
+                          const ChartScreen(),
+                      transitionDuration: Duration.zero,
+                      reverseTransitionDuration: Duration.zero,
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(width: 40),
               _buildBottomNavItem(Icons.assignment, "Báo cáo", false, () {
                 Navigator.pushReplacement(
                   context,
                   PageRouteBuilder(
-                    pageBuilder: (context, animation, secondaryAnimation) => const ReportScreen(),
+                    pageBuilder: (context, animation, secondaryAnimation) =>
+                        const ReportScreen(),
                     transitionDuration: Duration.zero,
                     reverseTransitionDuration: Duration.zero,
-                  )
+                  ),
                 );
               }),
-              _buildBottomNavItem(Icons.person_outline, "Tôi", false, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen()))),
+              _buildBottomNavItem(
+                Icons.person_outline,
+                "Tôi",
+                false,
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ProfileScreen()),
+                ),
+              ),
             ],
           ),
         ),
@@ -486,11 +674,15 @@ class _HomeScreenState extends State<HomeScreen> {
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       floatingActionButton: FloatingActionButton(
         onPressed: () {
-          Navigator.push(context, PageRouteBuilder(
-            pageBuilder: (context, animation, secondaryAnimation) => const AddExpenseScreen(),
-            transitionDuration: Duration.zero,
-            reverseTransitionDuration: Duration.zero,
-          ));
+          Navigator.push(
+            context,
+            PageRouteBuilder(
+              pageBuilder: (context, animation, secondaryAnimation) =>
+                  const AddExpenseScreen(),
+              transitionDuration: Duration.zero,
+              reverseTransitionDuration: Duration.zero,
+            ),
+          );
         },
         backgroundColor: const Color(0xFFFFD740),
         shape: const CircleBorder(),
@@ -504,23 +696,49 @@ class _HomeScreenState extends State<HomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Text(title, style: const TextStyle(fontSize: 12, color: Colors.black54)),
+        Text(
+          title,
+          style: const TextStyle(fontSize: 12, color: Colors.black54),
+        ),
         const SizedBox(height: 6),
-        Text(amount, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.black)),
+        Text(
+          amount,
+          style: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.bold,
+            color: Colors.black,
+          ),
+        ),
       ],
     );
   }
 
-  Widget _buildBottomNavItem(IconData icon, String label, bool isActive, VoidCallback onTap) {
+  Widget _buildBottomNavItem(
+    IconData icon,
+    String label,
+    bool isActive,
+    VoidCallback onTap,
+  ) {
     return InkWell(
       onTap: onTap,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, color: isActive ? const Color(0xFFFFD740) : Colors.grey, size: 24),
+          Icon(
+            icon,
+            color: isActive ? const Color(0xFFFFD740) : Colors.grey,
+            size: 24,
+          ),
           const SizedBox(height: 2),
-          Text(label, style: TextStyle(fontSize: 11, color: isActive ? const Color(0xFFFFD740) : Colors.grey, fontWeight: isActive ? FontWeight.bold : FontWeight.normal)),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              color: isActive ? const Color(0xFFFFD740) : Colors.grey,
+              fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
+            ),
+          ),
         ],
       ),
     );

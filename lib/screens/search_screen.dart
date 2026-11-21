@@ -324,29 +324,40 @@ class _SearchScreenState extends State<SearchScreen> {
                           const Divider(height: 1, indent: 72),
                       itemBuilder: (context, i) {
                         final e = results[i];
+                        final isTransfer = e.isTransfer;
                         return ListTile(
                           leading: CircleAvatar(
                             backgroundColor: const Color(
                               0xFFFFD740,
                             ).withValues(alpha: .25),
                             child: Icon(
-                              e.isIncome ? Icons.south_west : Icons.north_east,
+                              isTransfer
+                                  ? Icons.swap_horiz
+                                  : e.isIncome
+                                  ? Icons.south_west
+                                  : Icons.north_east,
                               color: Colors.black87,
                             ),
                           ),
                           title: Text(
-                            e.title,
+                            isTransfer
+                                ? '${e.accountName} → ${e.transferToAccountName}'
+                                : e.title,
                             style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
                           subtitle: Text(
-                            '${e.category} · ${DateFormat('dd/MM/yyyy').format(e.date)}${e.note.isEmpty ? '' : '\n${e.note}'}',
+                            '${isTransfer ? 'Chuyển khoản · Nhận ${NumberFormat('#,###').format(e.transferToAmount)} ${e.transferToCurrencyCode}' : e.category} · ${DateFormat('dd/MM/yyyy').format(e.date)}${e.note.isEmpty ? '' : '\n${e.note}'}',
                           ),
                           isThreeLine: e.note.isNotEmpty,
                           trailing: Text(
-                            '${e.isIncome ? '+' : '-'}${NumberFormat('#,###').format(e.amount)}đ',
+                            isTransfer
+                                ? '${NumberFormat('#,###').format(e.amount)} ${e.accountCurrencyCode}'
+                                : '${e.isIncome ? '+' : '-'}${NumberFormat('#,###').format(e.amount)}đ',
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
-                              color: e.isIncome
+                              color: isTransfer
+                                  ? Colors.blueGrey
+                                  : e.isIncome
                                   ? Colors.green[700]
                                   : Colors.black87,
                             ),
@@ -405,8 +416,10 @@ class _SearchScreenState extends State<SearchScreen> {
       return textMatch &&
           dateMatch &&
           (_category == null || e.category == _category) &&
-          (_account == null || e.accountName == _account) &&
-          (_isIncome == null || e.isIncome == _isIncome) &&
+          (_account == null ||
+              e.accountName == _account ||
+              e.transferToAccountName == _account) &&
+          (_isIncome == null || (!e.isTransfer && e.isIncome == _isIncome)) &&
           (_minAmount == null || e.amount >= _minAmount!) &&
           (_maxAmount == null || e.amount <= _maxAmount!);
     }).toList()..sort((a, b) => b.date.compareTo(a.date));

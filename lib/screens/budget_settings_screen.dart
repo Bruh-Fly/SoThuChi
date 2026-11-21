@@ -12,9 +12,18 @@ import '../widgets/budget_keypad_sheet.dart';
 class BudgetSettingsScreen extends StatelessWidget {
   final int month;
   final int year;
-  const BudgetSettingsScreen({super.key, required this.month, required this.year});
+  const BudgetSettingsScreen({
+    super.key,
+    required this.month,
+    required this.year,
+  });
 
-  Future<void> _edit(BuildContext context, String key, String title, double current) async {
+  Future<void> _edit(
+    BuildContext context,
+    String key,
+    String title,
+    double current,
+  ) async {
     final v = await showBudgetKeypad(context, title: title, initial: current);
     if (v != null && v > 0) await BudgetService.setBudget(key, v, month, year);
   }
@@ -26,7 +35,10 @@ class BudgetSettingsScreen extends StatelessWidget {
         title: const Text('Xóa ngân sách'),
         content: Text('Xóa ngân sách "$title" của tháng $month/$year?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Hủy'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Xóa', style: TextStyle(color: T4.red)),
@@ -39,7 +51,6 @@ class BudgetSettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-
     Widget row({
       required String key,
       required String title,
@@ -55,18 +66,28 @@ class BudgetSettingsScreen extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
-                  icon: Icon(Icons.delete_outline, color: b != null ? T4.red : T4.line),
-                  onPressed: b != null ? () => _delete(context, key, title) : null,
+                  icon: Icon(
+                    Icons.delete_outline,
+                    color: b != null ? T4.red : T4.line,
+                  ),
+                  onPressed: b != null
+                      ? () => _delete(context, key, title)
+                      : null,
                 ),
-                if (leading != null) leading,
+                ?leading,
               ],
             ),
             title: Text(title, style: TextStyle(fontSize: 18, color: T4.text)),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(b != null ? fmtMoney(b.amountLimit) : 'Sửa',
-                    style: TextStyle(fontSize: 16, color: b != null ? T4.text : T4.sub)),
+                Text(
+                  b != null ? fmtMoney(b.amountLimit) : 'Sửa',
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: b != null ? T4.text : T4.sub,
+                  ),
+                ),
                 const SizedBox(width: 6),
                 Icon(Icons.chevron_right, color: T4.sub),
               ],
@@ -84,7 +105,10 @@ class BudgetSettingsScreen extends StatelessWidget {
         foregroundColor: T4.text,
         elevation: 0,
         centerTitle: true,
-        title: const Text('Cài đặt ngân sách', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Cài đặt ngân sách',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
       ),
       body: ValueListenableBuilder(
         valueListenable: HiveService.getBudgetBox().listenable(),
@@ -105,7 +129,11 @@ class BudgetSettingsScreen extends StatelessWidget {
                   leading: CircleAvatar(
                     radius: 27,
                     backgroundColor: CategoryStyle.colorOf(c),
-                    child: Icon(CategoryStyle.iconOf(c), color: Colors.white, size: 26),
+                    child: Icon(
+                      CategoryStyle.iconOf(c),
+                      color: Colors.white,
+                      size: 26,
+                    ),
                   ),
                 ),
               const SizedBox(height: 24),

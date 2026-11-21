@@ -22,8 +22,10 @@ class ExcelService {
       'Tên giao dịch',
       'Ghi chú',
       'Danh mục',
-      'Tài khoản',
+      'Tài khoản nguồn',
+      'Tài khoản đích',
       'Số tiền',
+      'Số tiền nhận',
     ];
     final rows = <String>[];
     rows.add(
@@ -34,15 +36,21 @@ class ExcelService {
       final row = i + 2;
       final values = [
         DateFormat('dd/MM/yyyy').format(item.date),
-        item.isIncome ? 'Thu nhập' : 'Chi tiêu',
+        item.isTransfer
+            ? 'Chuyển khoản'
+            : item.isIncome
+            ? 'Thu nhập'
+            : 'Chi tiêu',
         item.title,
         item.note,
-        item.category,
+        item.isTransfer ? 'Chuyển khoản' : item.category,
         item.accountName,
+        item.isTransfer ? item.transferToAccountName : '',
         item.amount.toString(),
+        item.isTransfer ? item.transferToAmount.toString() : '',
       ];
       rows.add(
-        '<row r="$row">${List.generate(values.length, (col) => cell(col, values[col], number: col == 6).replaceAll(RegExp(r'\$[A-Z]+1'), '\$${_column(col)}$row')).join()}</row>',
+        '<row r="$row">${List.generate(values.length, (col) => cell(col, values[col], number: col == 7 || col == 8).replaceAll(RegExp(r'\$[A-Z]+1'), '\$${_column(col)}$row')).join()}</row>',
       );
     }
     final archive = Archive();
