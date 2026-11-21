@@ -11,11 +11,7 @@ import '../services/hive_service.dart';
 import '../widgets/account/account_picker_sheet.dart';
 import '../widgets/account/account_selection_card.dart';
 import '../widgets/category/category_grid.dart';
-import 'chart_screen.dart';
 import 'category_settings_screen.dart';
-import 'home_screen.dart';
-import 'report_screen.dart';
-import 'profile_screen.dart';
 
 class AddExpenseScreen extends StatefulWidget {
   final Expense? expense;
@@ -152,11 +148,14 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
         } else {
           amountStr = "0";
         }
+      } else if (text == "C") {
+        amountStr = "0";
       } else if (text == "Hôm nay" || text.contains("/")) {
         _pickDate();
+      } else if (text == "00") {
+        if (amountStr != "0" && amountStr.length <= 8) amountStr += "00";
       } else if (text == "000") {
-        if (amountStr != "0" && amountStr.length < 9) amountStr += "000";
-      } else if (text == "+" || text == "-") {
+        if (amountStr != "0" && amountStr.length <= 7) amountStr += "000";
       } else {
         if (amountStr == "0") {
           amountStr = text;
@@ -354,7 +353,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                       _buildNumKey("4"),
                       _buildNumKey("5"),
                       _buildNumKey("6"),
-                      _buildNumKey("+", isAction: true),
+                      _buildNumKey("C", isAction: true),
                     ],
                   ),
                   TableRow(
@@ -362,14 +361,14 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                       _buildNumKey("1"),
                       _buildNumKey("2"),
                       _buildNumKey("3"),
-                      _buildNumKey("-", isAction: true),
+                      _buildNumKey("⌫"),
                     ],
                   ),
                   TableRow(
                     children: [
                       _buildNumKey("0"),
+                      _buildNumKey("00"),
                       _buildNumKey("000"),
-                      _buildNumKey("⌫"),
                       _buildDoneKey(),
                     ],
                   ),
@@ -377,76 +376,6 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
               ),
             ),
         ],
-      ),
-      bottomNavigationBar: BottomAppBar(
-        shape: const CircularNotchedRectangle(),
-        notchMargin: 5,
-        clipBehavior: Clip.antiAlias,
-        child: Container(
-          height: 60,
-          color: Colors.white,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildBottomNavItem(Icons.description, "Trang chủ", true, () {
-                Navigator.pushReplacement(
-                  context,
-                  PageRouteBuilder(
-                    pageBuilder: (context, animation, secondaryAnimation) =>
-                        const HomeScreen(),
-                    transitionDuration: Duration.zero,
-                    reverseTransitionDuration: Duration.zero,
-                  ),
-                );
-              }),
-              _buildBottomNavItem(
-                Icons.pie_chart_outline,
-                "Biểu đồ",
-                false,
-                () {
-                  Navigator.pushReplacement(
-                    context,
-                    PageRouteBuilder(
-                      pageBuilder: (context, animation, secondaryAnimation) =>
-                          const ChartScreen(),
-                      transitionDuration: Duration.zero,
-                      reverseTransitionDuration: Duration.zero,
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(width: 40),
-              _buildBottomNavItem(Icons.assignment, "Báo cáo", false, () {
-                Navigator.pushReplacement(
-                  context,
-                  PageRouteBuilder(
-                    pageBuilder: (context, animation, secondaryAnimation) =>
-                        const ReportScreen(),
-                    transitionDuration: Duration.zero,
-                    reverseTransitionDuration: Duration.zero,
-                  ),
-                );
-              }),
-              _buildBottomNavItem(
-                Icons.person_outline,
-                "Tôi",
-                false,
-                () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const ProfileScreen()),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {},
-        backgroundColor: const Color(0xFFFFD740),
-        shape: const CircleBorder(),
-        elevation: 4,
-        child: const Icon(Icons.add, size: 32, color: Colors.black87),
       ),
     );
   }
@@ -610,7 +539,6 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                 hintStyle: TextStyle(color: Colors.grey),
                 border: InputBorder.none,
                 isDense: true,
-                suffixIcon: Icon(Icons.camera_alt_outlined, color: Colors.grey),
               ),
             ),
           ],
@@ -675,37 +603,6 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
           alignment: Alignment.center,
           child: const Icon(Icons.check, color: Colors.black, size: 28),
         ),
-      ),
-    );
-  }
-
-  Widget _buildBottomNavItem(
-    IconData icon,
-    String label,
-    bool isActive,
-    VoidCallback onTap,
-  ) {
-    return InkWell(
-      onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            icon,
-            color: isActive ? const Color(0xFFFFD740) : Colors.grey,
-            size: 24,
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              color: isActive ? const Color(0xFFFFD740) : Colors.grey,
-              fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
-            ),
-          ),
-        ],
       ),
     );
   }
