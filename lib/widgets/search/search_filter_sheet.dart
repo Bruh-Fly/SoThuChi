@@ -45,39 +45,34 @@ Future<SearchFilterCriteria?> showSearchFilterSheet(
   final result = await showModalBottomSheet<SearchFilterCriteria>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Colors.white,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-    ),
     builder: (sheetContext) => StatefulBuilder(
-      builder: (context, setSheetState) => SafeArea(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            12,
-            20,
-            MediaQuery.of(context).viewInsets.bottom + 20,
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 38,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.grey[300],
-                      borderRadius: BorderRadius.circular(5),
+      builder: (context, setSheetState) {
+        final theme = Theme.of(context);
+        return SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              12,
+              20,
+              MediaQuery.of(context).viewInsets.bottom + 20,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 38,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.outlineVariant,
+                        borderRadius: BorderRadius.circular(5),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 18),
-                const Text(
-                  'Bộ lọc giao dịch',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
+                  const SizedBox(height: 18),
+                  Text('Bộ lọc giao dịch', style: theme.textTheme.titleLarge),
                 const SizedBox(height: 12),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
@@ -192,10 +187,6 @@ Future<SearchFilterCriteria?> showSearchFilterSheet(
                     ),
                     const Spacer(),
                     FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFFFFD740),
-                        foregroundColor: Colors.black,
-                      ),
                       onPressed: () {
                         Navigator.pop(
                           sheetContext,
@@ -218,7 +209,8 @@ Future<SearchFilterCriteria?> showSearchFilterSheet(
             ),
           ),
         ),
-      ),
+      );
+      },
     ),
   );
 

@@ -44,15 +44,12 @@ Future<void> showExchangeRatesSheet(
                   children: [
                     Text(
                       'Tỷ giá tham khảo → $primary',
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: Theme.of(sheetCtx).textTheme.titleMedium,
                     ),
                     const SizedBox(height: 4),
-                    const Text(
+                    Text(
                       'Chạm vào từng loại tiền để nhập tỷ giá thực tế của bạn.',
-                      style: TextStyle(fontSize: 12, color: Colors.black54),
+                      style: Theme.of(sheetCtx).textTheme.bodySmall,
                     ),
                   ],
                 ),

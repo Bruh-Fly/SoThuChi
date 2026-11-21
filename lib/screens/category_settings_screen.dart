@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+
+import '../app_routes.dart';
 import '../models/category_model.dart';
 import '../services/category_service.dart';
+import '../theme/app_colors.dart';
 import '../widgets/category/category_icon.dart';
-import 'add_category_screen.dart';
+import '../widgets/common/confirm_dialog.dart';
+import '../widgets/common/empty_state.dart';
 
 class CategorySettingsScreen extends StatefulWidget {
   final bool isIncome;
@@ -16,26 +20,13 @@ class _CategorySettingsScreenState extends State<CategorySettingsScreen> {
   late bool income = widget.isIncome;
 
   Future<void> _delete(CategoryModel category) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Xóa danh mục?'),
-        content: Text(
+    final confirmed = await showConfirmDialog(
+      context,
+      title: 'Xóa danh mục?',
+      content:
           'Xóa “${category.name}” khỏi danh sách? Các giao dịch cũ vẫn được giữ nguyên.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Hủy'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Xóa', style: TextStyle(color: Colors.red)),
-          ),
-        ],
-      ),
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     try {
       await CategoryService.remove(category.id);
       if (mounted) _message('Đã xóa danh mục.');
@@ -45,13 +36,12 @@ class _CategorySettingsScreenState extends State<CategorySettingsScreen> {
   }
 
   Future<void> _edit([CategoryModel? category]) async {
-    final saved = await Navigator.push<bool>(
+    final saved = await Navigator.pushNamed(
       context,
-      MaterialPageRoute(
-        builder: (_) => AddCategoryScreen(
-          category: category,
-          type: income ? CategoryType.income : CategoryType.expense,
-        ),
+      AppRoutes.addCategory,
+      arguments: AddCategoryArgs(
+        category: category,
+        type: income ? CategoryType.income : CategoryType.expense,
       ),
     );
     if (saved == true && mounted) {
@@ -66,128 +56,132 @@ class _CategorySettingsScreenState extends State<CategorySettingsScreen> {
     ..showSnackBar(SnackBar(content: Text(message)));
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.white,
-    appBar: AppBar(
-      backgroundColor: const Color(0xffffdf40),
-      foregroundColor: Colors.black,
-      centerTitle: true,
-      title: const Text(
-        'Cài đặt danh mục',
-        style: TextStyle(fontWeight: FontWeight.bold),
-      ),
-      bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(64),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 4, 18, 14),
-          child: SizedBox(
-            width: double.infinity,
-            child: SegmentedButton<bool>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: false, label: Text('Chi tiêu')),
-                ButtonSegment(value: true, label: Text('Thu nhập')),
-              ],
-              selected: {income},
-              onSelectionChanged: (value) =>
-                  setState(() => income = value.first),
-              style: ButtonStyle(
-                backgroundColor: WidgetStateProperty.resolveWith(
-                  (states) => states.contains(WidgetState.selected)
-                      ? Colors.black
-                      : const Color(0xffffdf40),
-                ),
-                foregroundColor: WidgetStateProperty.resolveWith(
-                  (states) => states.contains(WidgetState.selected)
-                      ? const Color(0xffffdf40)
-                      : Colors.black,
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final colors = context.appColors;
+    final isDark = theme.brightness == Brightness.dark;
+
+    return Scaffold(
+      appBar: AppBar(
+        centerTitle: true,
+        title: const Text('Cài đặt danh mục'),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(64),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 4, 18, 14),
+            child: SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<bool>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(value: false, label: Text('Chi tiêu')),
+                  ButtonSegment(value: true, label: Text('Thu nhập')),
+                ],
+                selected: {income},
+                onSelectionChanged: (value) =>
+                    setState(() => income = value.first),
+                style: ButtonStyle(
+                  backgroundColor: WidgetStateProperty.resolveWith(
+                    (states) => states.contains(WidgetState.selected)
+                        ? (isDark ? colors.brandYellow : colors.onBrandYellow)
+                        : Colors.transparent,
+                  ),
+                  foregroundColor: WidgetStateProperty.resolveWith(
+                    (states) => states.contains(WidgetState.selected)
+                        ? (isDark ? colors.onBrandYellow : colors.brandYellow)
+                        : (isDark ? scheme.onSurface : colors.onBrandYellow),
+                  ),
                 ),
               ),
             ),
           ),
         ),
       ),
-    ),
-    body: ValueListenableBuilder(
-      valueListenable: CategoryService.listenable,
-          builder: (context, _, child) {
-        final items = CategoryService.ofType(income);
-        if (items.isEmpty) {
-          return const Center(child: Text('Chưa có danh mục.'));
-        }
-        return ReorderableListView.builder(
-          buildDefaultDragHandles: false,
-          itemCount: items.length,
-          onReorder: (oldIndex, newIndex) =>
-              CategoryService.reorder(income, oldIndex, newIndex),
-          itemBuilder: (context, index) {
-            final category = items[index];
-            return Container(
-              key: ValueKey(category.id),
-              decoration: const BoxDecoration(
-                border: Border(bottom: BorderSide(color: Color(0xfff3f3f3))),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Row(
-                children: [
-                  CategoryIcon(
-                    iconId: category.iconId,
-                    colorHex: category.colorHex,
+      body: ValueListenableBuilder(
+        valueListenable: CategoryService.listenable,
+        builder: (context, _, _) {
+          final items = CategoryService.ofType(income);
+          if (items.isEmpty) {
+            return const EmptyState(message: 'Chưa có danh mục.');
+          }
+          return ReorderableListView.builder(
+            buildDefaultDragHandles: false,
+            itemCount: items.length,
+            onReorder: (oldIndex, newIndex) =>
+                CategoryService.reorder(income, oldIndex, newIndex),
+            itemBuilder: (context, index) {
+              final category = items[index];
+              return Container(
+                key: ValueKey(category.id),
+                decoration: BoxDecoration(
+                  color: scheme.surface,
+                  border: Border(
+                    bottom: BorderSide(color: scheme.outlineVariant),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      category.name,
-                      style: const TextStyle(fontSize: 16),
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                child: Row(
+                  children: [
+                    CategoryIcon(
+                      iconId: category.iconId,
+                      colorHex: category.colorHex,
                     ),
-                  ),
-                  IconButton(
-                    tooltip: 'Xóa ${category.name}',
-                    onPressed: () => _delete(category),
-                    icon: const Icon(Icons.delete_outline, color: Colors.grey),
-                  ),
-                  IconButton(
-                    tooltip: 'Sửa ${category.name}',
-                    onPressed: () => _edit(category),
-                    icon: const Icon(Icons.edit_outlined, color: Colors.grey),
-                  ),
-                  ReorderableDragStartListener(
-                    index: index,
-                    child: const SizedBox(
-                      width: 40,
-                      height: 48,
-                      child: Icon(
-                        Icons.drag_handle,
-                        color: Colors.grey,
-                        size: 28,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        category.name,
+                        style: theme.textTheme.bodyLarge,
                       ),
                     ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    ),
-    bottomNavigationBar: SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
-        child: FilledButton.icon(
-          onPressed: () => _edit(),
-          icon: const Icon(Icons.add, size: 26),
-          label: const Text('Thêm danh mục', style: TextStyle(fontSize: 18)),
-          style: FilledButton.styleFrom(
-            backgroundColor: const Color(0xffffdf40),
-            foregroundColor: Colors.black,
-            minimumSize: const Size.fromHeight(52),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
+                    IconButton(
+                      tooltip: 'Xóa ${category.name}',
+                      onPressed: () => _delete(category),
+                      icon: Icon(
+                        Icons.delete_outline,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Sửa ${category.name}',
+                      onPressed: () => _edit(category),
+                      icon: Icon(
+                        Icons.edit_outlined,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    ReorderableDragStartListener(
+                      index: index,
+                      child: SizedBox(
+                        width: 48,
+                        height: 48,
+                        child: Icon(
+                          Icons.drag_handle,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          );
+        },
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          child: FilledButton.icon(
+            onPressed: () => _edit(),
+            icon: const Icon(Icons.add),
+            label: const Text('Thêm danh mục'),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

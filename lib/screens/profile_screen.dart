@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:money_checker/app_routes.dart';
 import 'package:money_checker/services/backup_service.dart';
+import 'package:money_checker/services/category_service.dart';
 import 'package:money_checker/services/currency_service.dart';
 import 'package:money_checker/services/hive_service.dart';
-import 'package:money_checker/services/category_service.dart';
+import 'package:money_checker/services/theme_service.dart';
+import 'package:money_checker/theme/app_colors.dart';
 import 'package:money_checker/utils/currency_data.dart';
 import 'package:money_checker/utils/error_logger.dart';
 import 'package:money_checker/widgets/common/confirm_dialog.dart';
@@ -12,6 +14,7 @@ import 'package:money_checker/widgets/settings/exchange_rates_sheet.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
+
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
@@ -70,9 +73,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             TextButton(
               onPressed: () => Navigator.pop(ctx, RestoreMode.replace),
-              child: const Text(
+              child: Text(
                 'Thay thế toàn bộ',
-                style: TextStyle(color: Colors.red),
+                style: TextStyle(color: Theme.of(ctx).colorScheme.error),
               ),
             ),
           ],
@@ -107,7 +110,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _showMessage(error.message);
     } catch (error, stackTrace) {
       ErrorLogger.log('ProfileScreen.importBackup', error, stackTrace);
-      _showMessage('Không thể khôi phục dữ liệu. Dữ liệu cũ vẫn được giữ nguyên.');
+      _showMessage(
+        'Không thể khôi phục dữ liệu. Dữ liệu cũ vẫn được giữ nguyên.',
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -132,13 +137,46 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await CurrencyService.setPrimaryCurrency(picked.code);
     if (mounted) {
       setState(() {});
-      _showMessage('Đã đổi tiền tệ chính sang ${picked.code} (${picked.symbol}).');
+      _showMessage(
+        'Đã đổi tiền tệ chính sang ${picked.code} (${picked.symbol}).',
+      );
     }
   }
 
   Future<void> _manageExchangeRates() async {
     await showExchangeRatesSheet(context, onMessage: _showMessage);
     if (mounted) setState(() {});
+  }
+
+  Future<void> _pickThemeMode() async {
+    final current = ThemeService.themeMode;
+    final picked = await showDialog<ThemeMode>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('Giao diện'),
+        children: [
+          for (final mode in [
+            ThemeMode.system,
+            ThemeMode.light,
+            ThemeMode.dark,
+          ])
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, mode),
+              child: Row(
+                children: [
+                  Expanded(child: Text(ThemeService.labelOf(mode))),
+                  if (mode == current)
+                    Icon(Icons.check, color: ctx.appColors.income),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+    if (picked != null && picked != current) {
+      await ThemeService.setThemeMode(picked);
+      if (mounted) setState(() {});
+    }
   }
 
   Future<void> _changePin(bool enabled) async {
@@ -172,55 +210,52 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final hasPin = HiveService.settings.get('pin_hash') is String;
+    final currentThemeMode = ThemeService.themeMode;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F7F7),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFFFFD740),
-        title: const Text(
-          'Tôi',
-          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
-        ),
-      ),
+      appBar: AppBar(title: const Text('Tôi')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: const Row(
-              children: [
-                CircleAvatar(
-                  radius: 28,
-                  backgroundColor: Color(0xFFFFF1B8),
-                  child: Icon(Icons.person, size: 30, color: Colors.black87),
-                ),
-                SizedBox(width: 14),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Money Checker',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                      ),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 28,
+                    backgroundColor: scheme.primaryContainer,
+                    child: Icon(
+                      Icons.person,
+                      size: 30,
+                      color: scheme.onPrimaryContainer,
                     ),
-                    Text(
-                      'Quản lý chi tiêu cá nhân',
-                      style: TextStyle(color: Colors.grey),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Money Checker',
+                          style: theme.textTheme.titleMedium,
+                        ),
+                        Text(
+                          'Quản lý chi tiêu cá nhân',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 16),
           Card(
-            color: Colors.white,
             child: Column(
               children: [
                 ListTile(
@@ -235,10 +270,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   title: const Text('Quản lý danh mục'),
                   subtitle: Text('${CategoryService.all.length} danh mục'),
                   trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.pushNamed(
-                    context,
-                    AppRoutes.categorySettings,
-                  ),
+                  onTap: () =>
+                      Navigator.pushNamed(context, AppRoutes.categorySettings),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.brightness_6_outlined),
+                  title: const Text('Giao diện'),
+                  subtitle: Text(ThemeService.labelOf(currentThemeMode)),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: _pickThemeMode,
                 ),
                 const Divider(height: 1),
                 ListTile(
@@ -263,7 +304,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           const SizedBox(height: 16),
           Card(
-            color: Colors.white,
             child: Column(
               children: [
                 ListTile(
@@ -292,7 +332,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           const SizedBox(height: 16),
           Card(
-            color: Colors.white,
             child: Column(
               children: [
                 ListTile(
@@ -305,7 +344,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   trailing: Switch(
                     value: hasPin,
-                    activeTrackColor: const Color(0xFFFFD740),
                     onChanged: (_) => _changePin(hasPin),
                   ),
                 ),

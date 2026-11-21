@@ -7,6 +7,7 @@ import 'package:money_checker/services/currency_service.dart';
 import 'package:money_checker/services/excel_service.dart';
 import 'package:money_checker/services/hive_service.dart';
 import 'package:money_checker/services/transaction_search_service.dart';
+import 'package:money_checker/theme/app_colors.dart';
 import 'package:money_checker/utils/error_logger.dart';
 import 'package:money_checker/widgets/common/amount_text.dart';
 import 'package:money_checker/widgets/common/empty_state.dart';
@@ -75,90 +76,85 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFF7F7F7),
-    appBar: AppBar(
-      backgroundColor: const Color(0xFFFFD740),
-      title: const Text(
-        'Tìm kiếm',
-        style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final colors = context.appColors;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Tìm kiếm'),
+        actions: [
+          IconButton(
+            tooltip: 'Xuất Excel',
+            onPressed: _exporting ? null : _exportExcel,
+            icon: _exporting
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.ios_share),
+          ),
+        ],
       ),
-      iconTheme: const IconThemeData(color: Colors.black),
-      actions: [
-        IconButton(
-          tooltip: 'Xuất Excel',
-          onPressed: _exporting ? null : _exportExcel,
-          icon: _exporting
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.ios_share),
-        ),
-      ],
-    ),
-    body: ValueListenableBuilder<Box<Expense>>(
-      valueListenable: HiveService.getBox().listenable(),
-      builder: (context, box, _) {
-        final all = box.values.toList();
-        final results = TransactionSearchService.filter(all, _activeCriteria);
-        return Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _query,
-                      onChanged: (_) => setState(() {}),
-                      decoration: InputDecoration(
-                        hintText: 'Tên giao dịch, ghi chú, danh mục',
-                        prefixIcon: const Icon(Icons.search),
-                        filled: true,
-                        fillColor: Colors.white,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide.none,
+      body: ValueListenableBuilder<Box<Expense>>(
+        valueListenable: HiveService.getBox().listenable(),
+        builder: (context, box, _) {
+          final all = box.values.toList();
+          final results = TransactionSearchService.filter(all, _activeCriteria);
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _query,
+                        onChanged: (_) => setState(() {}),
+                        decoration: const InputDecoration(
+                          hintText: 'Tên giao dịch, ghi chú, danh mục',
+                          prefixIcon: Icon(Icons.search),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton.filled(
-                    tooltip: 'Bộ lọc',
-                    style: IconButton.styleFrom(
-                      backgroundColor: _criteria.hasActiveFilters
-                          ? const Color(0xFFFFD740)
-                          : Colors.white,
-                      foregroundColor: Colors.black,
+                    const SizedBox(width: 8),
+                    IconButton.filled(
+                      tooltip: 'Bộ lọc',
+                      style: IconButton.styleFrom(
+                        backgroundColor: _criteria.hasActiveFilters
+                            ? colors.brandYellow
+                            : scheme.surface,
+                        foregroundColor: _criteria.hasActiveFilters
+                            ? colors.onBrandYellow
+                            : scheme.onSurface,
+                      ),
+                      onPressed: () => _openFilters(all),
+                      icon: const Icon(Icons.tune),
                     ),
-                    onPressed: () => _openFilters(all),
-                    icon: const Icon(Icons.tune),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            Expanded(
-              child: results.isEmpty
-                  ? const EmptyState(
-                      icon: Icons.search_off,
-                      message: 'Không tìm thấy giao dịch phù hợp',
-                    )
-                  : ListView.separated(
-                      padding: const EdgeInsets.all(16),
-                      itemCount: results.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (context, index) =>
-                          _SearchResultTile(expense: results[index]),
-                    ),
-            ),
-          ],
-        );
-      },
-    ),
-  );
+              Expanded(
+                child: results.isEmpty
+                    ? const EmptyState(
+                        icon: Icons.search_off,
+                        message: 'Không tìm thấy giao dịch phù hợp',
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: results.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
+                        itemBuilder: (context, index) =>
+                            _SearchResultTile(expense: results[index]),
+                      ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
 }
 
 class _SearchResultTile extends StatelessWidget {
@@ -167,48 +163,49 @@ class _SearchResultTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.appColors;
     final isTransfer = expense.isTransfer;
+    final accentColor = isTransfer
+        ? colors.transfer
+        : expense.isIncome
+        ? colors.income
+        : colors.expense;
+
     return ListTile(
-      tileColor: Colors.white,
+      tileColor: theme.colorScheme.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       leading: CircleAvatar(
-        backgroundColor: isTransfer
-            ? Colors.blueGrey.shade100
-            : expense.isIncome
-            ? Colors.green.shade100
-            : const Color(0xFFFFF1B8),
+        backgroundColor: accentColor.withValues(alpha: 0.16),
         child: Icon(
           isTransfer
               ? Icons.swap_horiz
               : expense.isIncome
               ? Icons.south_west
               : Icons.north_east,
-          color: Colors.black87,
+          color: accentColor,
         ),
       ),
       title: Text(
         isTransfer
             ? '${expense.accountName} → ${expense.transferToAccountName}'
             : expense.title,
-        style: const TextStyle(fontWeight: FontWeight.w600),
+        style: theme.textTheme.titleSmall,
       ),
       subtitle: Text(
         '${isTransfer ? 'Chuyển khoản · Nhận ${CurrencyService.format(expense.transferToAmount, currencyCode: expense.transferToCurrencyCode)}' : expense.category}'
         ' · ${_searchDateFmt.format(expense.date)}'
         '${expense.note.isEmpty ? '' : '\n${expense.note}'}',
+        style: theme.textTheme.bodySmall,
       ),
       isThreeLine: expense.note.isNotEmpty,
       trailing: AmountText(
         amount: expense.amount,
         currencyCode: expense.accountCurrencyCode,
         prefix: isTransfer ? '' : (expense.isIncome ? '+' : '-'),
-        style: TextStyle(
+        style: theme.textTheme.titleSmall?.copyWith(
           fontWeight: FontWeight.bold,
-          color: isTransfer
-              ? Colors.blueGrey
-              : expense.isIncome
-              ? Colors.green[700]
-              : Colors.black87,
+          color: accentColor,
         ),
       ),
       onTap: () => Navigator.pushNamed(
