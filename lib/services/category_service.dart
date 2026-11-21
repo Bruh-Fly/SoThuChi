@@ -19,6 +19,33 @@ class CategoryService {
   static List<CategoryModel> of(CategoryType type) =>
       all.where((category) => category.type == type).toList(growable: false);
 
+  /// Tra cứu danh mục ưu tiên theo [id], fallback theo [name] cho dữ liệu cũ.
+  static CategoryModel? find({String? id, String? name, bool? isIncome}) {
+    final categories = all;
+    if (id != null && id.isNotEmpty) {
+      for (final category in categories) {
+        if (category.id == id) return category;
+      }
+    }
+    if (name != null && name.trim().isNotEmpty) {
+      final normalized = name.trim().toLowerCase();
+      for (final category in categories) {
+        if ((isIncome == null || category.isIncome == isIncome) &&
+            category.name.trim().toLowerCase() == normalized) {
+          return category;
+        }
+      }
+      if (isIncome != null) {
+        for (final category in categories) {
+          if (category.name.trim().toLowerCase() == normalized) {
+            return category;
+          }
+        }
+      }
+    }
+    return null;
+  }
+
   static Future<void> initialize() => _repository.initialize();
   static Future<void> save(CategoryModel category) =>
       _repository.save(category);

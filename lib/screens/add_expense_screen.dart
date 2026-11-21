@@ -15,9 +15,8 @@ import 'category_settings_screen.dart';
 
 class AddExpenseScreen extends StatefulWidget {
   final Expense? expense;
-  final int? index;
 
-  const AddExpenseScreen({super.key, this.expense, this.index});
+  const AddExpenseScreen({super.key, this.expense});
 
   @override
   State<AddExpenseScreen> createState() => _AddExpenseScreenState();
@@ -47,16 +46,17 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
     if (widget.expense != null) {
       isIncome = widget.expense!.isIncome;
       isTransfer = widget.expense!.isTransfer;
-      selectedCategory = widget.expense!.title;
-      selectedCategoryId = widget.expense!.categoryId;
-      if (selectedCategoryId.isEmpty) {
-        for (final category in CategoryService.ofType(isIncome)) {
-          if (category.name == widget.expense!.category) {
-            selectedCategoryId = category.id;
-            break;
-          }
-        }
-      }
+      final matchedCategory = isTransfer
+          ? null
+          : CategoryService.find(
+              id: widget.expense!.categoryId,
+              name: widget.expense!.category.isNotEmpty
+                  ? widget.expense!.category
+                  : widget.expense!.title,
+              isIncome: isIncome,
+            );
+      selectedCategory = matchedCategory?.name ?? widget.expense!.title;
+      selectedCategoryId = matchedCategory?.id ?? widget.expense!.categoryId;
       amountStr = formatEditableAmount(widget.expense!.amount);
       selectedDate = widget.expense!.date;
       note = widget.expense!.note;

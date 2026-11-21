@@ -363,14 +363,10 @@ class _SearchScreenState extends State<SearchScreen> {
                             ),
                           ),
                           onTap: () async {
-                            final idx = HiveService.getBox().values
-                                .toList()
-                                .indexOf(e);
                             await Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (_) =>
-                                    AddExpenseScreen(expense: e, index: idx),
+                                builder: (_) => AddExpenseScreen(expense: e),
                               ),
                             );
                           },

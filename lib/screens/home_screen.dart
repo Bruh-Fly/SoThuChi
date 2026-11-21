@@ -4,8 +4,10 @@ import 'package:intl/intl.dart';
 import 'package:money_checker/screens/chart_screen.dart';
 import 'package:money_checker/screens/report_screen.dart';
 import '../models/expense.dart';
+import '../services/category_service.dart';
 import '../services/hive_service.dart';
 import '../services/account_transaction_service.dart';
+import '../widgets/category/category_icon.dart';
 import 'add_expense_screen.dart';
 import 'search_screen.dart';
 import 'profile_screen.dart';
@@ -19,62 +21,6 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int selectedMonth = DateTime.now().month;
   int selectedYear = DateTime.now().year;
-
-  // HÀM MAP ICON ĐỘNG DỰA TRÊN TÊN DANH MỤC ĐÃ LƯU
-  IconData _getCategoryIcon(String title) {
-    switch (title) {
-      case "Mua sắm":
-        return Icons.shopping_cart;
-      case "Đồ ăn":
-        return Icons.restaurant;
-      case "Điện thoại":
-        return Icons.phone_android;
-      case "Giải trí":
-        return Icons.videogame_asset;
-      case "Giáo dục":
-        return Icons.school;
-      case "Sắc đẹp":
-        return Icons.content_cut;
-      case "Thể thao":
-        return Icons.directions_run;
-      case "Xã hội":
-        return Icons.groups;
-      case "Đi lại":
-        return Icons.directions_bus;
-      case "Quần áo":
-        return Icons.checkroom;
-      case "Ô tô":
-        return Icons.directions_car;
-      case "Rượu":
-        return Icons.local_bar;
-      case "Thuốc lá":
-        return Icons.smoking_rooms;
-      case "Thiết bị điện tử":
-        return Icons.computer;
-      case "Du lịch":
-        return Icons.flight;
-      case "Sức khỏe":
-        return Icons.favorite;
-      case "Lương":
-        return Icons.attach_money;
-      case "Thưởng":
-        return Icons.card_giftcard;
-      case "Đầu tư":
-        return Icons.show_chart;
-      case "Bán hàng":
-        return Icons.store;
-      case "Tiền phụ cấp":
-        return Icons.account_balance_wallet;
-      case "Tiền lãi":
-        return Icons.savings;
-      case "Quà tặng":
-        return Icons.redeem;
-      case "Khoản đầu tư":
-        return Icons.trending_up;
-      default:
-        return Icons.monetization_on;
-    }
-  }
 
   // Hàm chọn ngày từ lịch
   Future<void> _selectDate(BuildContext context) async {
@@ -222,8 +168,10 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
       body: ValueListenableBuilder(
-        valueListenable: HiveService.getBox().listenable(),
-        builder: (context, Box<Expense> box, _) {
+        valueListenable: CategoryService.listenable,
+        builder: (context, _, _) => ValueListenableBuilder(
+          valueListenable: HiveService.getBox().listenable(),
+          builder: (context, Box<Expense> box, _) {
           final allExpensesList = box.values.toList().cast<Expense>();
 
           // LỌC: Chỉ lấy data thuộc tháng và năm đang chọn
@@ -315,30 +263,47 @@ class _HomeScreenState extends State<HomeScreen> {
                           final item = expenses[index];
                           final isIncome = item.isIncome;
                           final isTransfer = item.isTransfer;
-                          final originalIndex = allExpensesList.indexOf(item);
+                          final matchedCategory = isTransfer
+                              ? null
+                              : CategoryService.find(
+                                  id: item.categoryId,
+                                  name: item.category.isNotEmpty
+                                      ? item.category
+                                      : item.title,
+                                  isIncome: isIncome,
+                                );
 
                           return ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor: isTransfer
-                                  ? Colors.blueGrey[100]
-                                  : isIncome
-                                  ? Colors.pink[100]
-                                  : Colors.orange[100],
-                              child: Icon(
-                                isTransfer
-                                    ? Icons.swap_horiz
-                                    : _getCategoryIcon(item.title),
-                                color: isTransfer
-                                    ? Colors.blueGrey
-                                    : isIncome
-                                    ? Colors.pink
-                                    : Colors.orange,
-                              ),
-                            ),
+                            leading: isTransfer
+                                ? CircleAvatar(
+                                    backgroundColor: Colors.blueGrey[100],
+                                    child: const Icon(
+                                      Icons.swap_horiz,
+                                      color: Colors.blueGrey,
+                                    ),
+                                  )
+                                : matchedCategory != null
+                                ? CategoryIcon(
+                                    iconId: matchedCategory.iconId,
+                                    colorHex: matchedCategory.colorHex,
+                                    size: 40,
+                                    iconSize: 22,
+                                  )
+                                : CircleAvatar(
+                                    backgroundColor: isIncome
+                                        ? Colors.pink[100]
+                                        : Colors.orange[100],
+                                    child: Icon(
+                                      Icons.monetization_on,
+                                      color: isIncome
+                                          ? Colors.pink
+                                          : Colors.orange,
+                                    ),
+                                  ),
                             title: Text(
                               isTransfer
                                   ? '${item.accountName} → ${item.transferToAccountName}'
-                                  : item.title,
+                                  : (matchedCategory?.name ?? item.title),
                               style: const TextStyle(
                                 fontWeight: FontWeight.w500,
                               ),
@@ -365,7 +330,6 @@ class _HomeScreenState extends State<HomeScreen> {
                                       MaterialPageRoute(
                                         builder: (_) => AddExpenseScreen(
                                           expense: item,
-                                          index: originalIndex,
                                         ),
                                       ),
                                     );
@@ -439,6 +403,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           );
         },
+      ),
       ),
       bottomNavigationBar: BottomAppBar(
         shape: const CircularNotchedRectangle(),
