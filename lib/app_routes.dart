@@ -3,13 +3,15 @@ import 'package:flutter/material.dart';
 import 'models/account.dart';
 import 'models/category_model.dart';
 import 'models/expense.dart';
-import 'screens/account_screen.dart';
+import 'screens/add_account_screen.dart';
 import 'screens/add_category_screen.dart';
 import 'screens/add_expense_screen.dart';
 import 'screens/budget_manage_screen.dart';
 import 'screens/budget_settings_screen.dart';
 import 'screens/category_settings_screen.dart';
+import 'screens/currency_picker_screen.dart';
 import 'screens/main_shell.dart';
+import 'screens/manage_accounts_screen.dart';
 import 'screens/pin_lock_screen.dart';
 import 'screens/search_screen.dart';
 

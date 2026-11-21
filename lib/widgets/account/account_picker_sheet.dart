@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import '../../app_routes.dart';
 import '../../models/account.dart';
-import '../../screens/account_screen.dart';
 import '../../services/hive_service.dart';
 import '../../utils/ui_helpers.dart';
 import '../../data/accounts/account_icon_catalog.dart';
@@ -39,11 +39,8 @@ class AccountPickerSheet extends StatefulWidget {
 
 class _AccountPickerSheetState extends State<AccountPickerSheet> {
   Future<void> _addAccount() async {
-    final account = await Navigator.push<Account>(
-      context,
-      MaterialPageRoute(builder: (_) => const AddAccountScreen()),
-    );
-    if (account != null && mounted) Navigator.pop(context, account);
+    final account = await Navigator.pushNamed(context, AppRoutes.addAccount);
+    if (account is Account && mounted) Navigator.pop(context, account);
   }
 
   @override

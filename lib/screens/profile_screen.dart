@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:money_checker/screens/account_screen.dart';
-import 'package:money_checker/screens/pin_lock_screen.dart';
-import 'package:money_checker/screens/search_screen.dart';
+import 'package:money_checker/app_routes.dart';
 import 'package:money_checker/services/backup_service.dart';
 import 'package:money_checker/services/currency_service.dart';
 import 'package:money_checker/services/hive_service.dart';
-import 'package:money_checker/screens/category_settings_screen.dart';
 import 'package:money_checker/services/category_service.dart';
 import 'package:money_checker/utils/currency_data.dart';
 import 'package:money_checker/utils/error_logger.dart';
@@ -140,13 +137,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _pickPrimaryCurrency() async {
     final current = CurrencyService.primaryCurrency;
-    final picked = await Navigator.push<CurrencyInfo>(
+    final picked = await Navigator.pushNamed(
       context,
-      MaterialPageRoute(
-        builder: (_) => CurrencyPickerScreen(selected: current),
-      ),
+      AppRoutes.currencyPicker,
+      arguments: CurrencyPickerArgs(selected: current),
     );
-    if (picked == null || picked.code == current || !mounted) return;
+    if (picked is! CurrencyInfo || picked.code == current || !mounted) return;
     await CurrencyService.setPrimaryCurrency(picked.code);
     if (mounted) {
       setState(() {});
@@ -295,27 +291,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _changePin(bool enabled) async {
     if (enabled) {
-      final verified = await Navigator.push<bool>(
+      final verified = await Navigator.pushNamed(
         context,
-        MaterialPageRoute(
-          builder: (_) => const PinEntryScreen(title: 'Nhập PIN hiện tại'),
-        ),
+        AppRoutes.pinEntry,
+        arguments: const PinEntryArgs(title: 'Nhập PIN hiện tại'),
       );
       if (verified != true || !mounted) return;
     }
-    await Navigator.push(
+    await Navigator.pushNamed(
       context,
-      MaterialPageRoute(builder: (_) => PinManagementScreen(enabled: enabled)),
+      AppRoutes.pinManagement,
+      arguments: PinManagementArgs(enabled: enabled),
     );
     if (mounted) setState(() {});
   }
 
   Future<void> _disablePin() async {
-    final verified = await Navigator.push<bool>(
+    final verified = await Navigator.pushNamed(
       context,
-      MaterialPageRoute(
-        builder: (_) => const PinEntryScreen(title: 'Xác nhận PIN'),
-      ),
+      AppRoutes.pinEntry,
+      arguments: const PinEntryArgs(title: 'Xác nhận PIN'),
     );
     if (verified != true) return;
     await HiveService.settings.delete('pin_hash');
@@ -380,10 +375,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   leading: const Icon(Icons.search),
                   title: const Text('Tìm kiếm giao dịch'),
                   trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const SearchScreen()),
-                  ),
+                  onTap: () => Navigator.pushNamed(context, AppRoutes.search),
                 ),
                 const Divider(height: 1),
                 ListTile(
@@ -391,11 +383,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   title: const Text('Quản lý danh mục'),
                   subtitle: Text('${CategoryService.all.length} danh mục'),
                   trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.push(
+                  onTap: () => Navigator.pushNamed(
                     context,
-                    MaterialPageRoute(
-                      builder: (_) => const CategorySettingsScreen(),
-                    ),
+                    AppRoutes.categorySettings,
                   ),
                 ),
                 const Divider(height: 1),
