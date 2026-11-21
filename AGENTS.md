@@ -458,3 +458,17 @@ Không được báo cáo một chức năng là hoàn thành nếu chỉ mới 
 10. Không tuyên bố thành công khi chưa xác minh.
 
 **Mục tiêu cuối cùng: Xây dựng một ứng dụng có kiến trúc sạch, code dễ bảo trì, dữ liệu an toàn, giao diện nhất quán, tính năng hoạt động chính xác và có khả năng mở rộng lâu dài.**
+
+# 19. QUY ƯỚC ROUTING VÀ STATE MANAGEMENT (TỪ GIAI ĐOẠN 3)
+
+## 19.1. Routing
+- Dùng **Named routes (`onGenerateRoute`)** tập trung trong `lib/app_routes.dart` (không thêm package routing ngoài).
+- Tham số route bắt buộc dùng **class arguments có kiểu rõ ràng** (ví dụ `AddExpenseArgs`, `BudgetManageArgs`), tuyệt đối không dùng `Map<String, dynamic>`.
+- Khung điều hướng chính là `MainShell` sử dụng **Material 3 `NavigationBar` + `IndexedStack`** (một bottom bar duy nhất cho 4 tab: Trang chủ, Biểu đồ, Báo cáo, Tôi).
+- Màn hình thêm/sửa (`AddExpenseScreen`, `AddAccountScreen`, ...) và các màn chi tiết mở ở **root navigator**, nằm ngoài `MainShell`, không có bottom bar. Không dùng Navigator lồng cho từng tab.
+
+## 19.2. State Management
+- Dùng **`ChangeNotifier` / `ValueNotifier` + `ListenableBuilder`** có sẵn trong Flutter SDK (không thêm package state management ngoài), kết hợp `ValueListenableBuilder` trên Hive box.
+- **Controller** (`lib/controllers/`) chỉ giữ state giao diện (tháng đang chọn, bộ lọc, chế độ xem...) và gọi service. Logic tính toán/lọc phải nằm trong **Service** (`lib/services/`) có unit test. Không tạo controller cho màn đơn giản.
+- Controller tạo trong `State` thì phải `dispose()` trong `State`. Controller dùng chung tạo ở `MainShell` và truyền qua constructor; chỉ dùng `InheritedNotifier` khi phải truyền sâu hơn 3 tầng (và phải hỏi người dùng trước).
+- Không để file nào vượt quá ~400 dòng và không để hàm `build()` vượt quá ~120 dòng; ưu tiên tách widget theo ý nghĩa nghiệp vụ/UI.
