@@ -37,12 +37,10 @@ class _PinSetupState extends State<_PinSetup> {
       first = pin;
     });
     if (pin.length == 4) {
-      if (first.length == 4) {
-        final salt = DateTime.now().microsecondsSinceEpoch.toString();
-        await HiveService.settings.put('pin_salt', salt);
-        await HiveService.settings.put('pin_hash', _pinHash(first, salt));
-        if (mounted) Navigator.pop(context, true);
-      }
+      final salt = DateTime.now().microsecondsSinceEpoch.toString();
+      await HiveService.settings.put('pin_salt', salt);
+      await HiveService.settings.put('pin_hash', _pinHash(pin, salt));
+      if (mounted) Navigator.pop(context, true);
     }
   }
 
@@ -97,9 +95,7 @@ class _PinSetupState extends State<_PinSetup> {
                       width: 76,
                       height: 66,
                       child: TextButton(
-                        onPressed: key == '✓'
-                            ? null
-                            : () => key == '0' ? _enter(key) : _enter(key),
+                        onPressed: key == '✓' ? null : () => _enter(key),
                         child: Text(
                           key,
                           style: const TextStyle(

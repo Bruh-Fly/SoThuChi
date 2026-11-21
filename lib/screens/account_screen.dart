@@ -642,20 +642,9 @@ class _IconPicker extends StatelessWidget {
   }
 }
 
-class CurrencyPickerScreen extends StatefulWidget {
+class CurrencyPickerScreen extends StatelessWidget {
   final String selected;
   const CurrencyPickerScreen({super.key, required this.selected});
-  @override
-  State<CurrencyPickerScreen> createState() => _CurrencyPickerScreenState();
-}
-
-class _CurrencyPickerScreenState extends State<CurrencyPickerScreen> {
-  final _search = TextEditingController();
-  @override
-  void dispose() {
-    _search.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -667,11 +656,11 @@ class _CurrencyPickerScreenState extends State<CurrencyPickerScreen> {
         style: TextStyle(fontWeight: FontWeight.bold),
       ),
       actions: [
-        IconButton(onPressed: () {}, icon: const Icon(Icons.edit_outlined)),
         IconButton(
+          tooltip: 'Tìm kiếm tiền tệ',
           onPressed: () => showSearch(
             context: context,
-            delegate: _CurrencySearchDelegate(widget.selected),
+            delegate: _CurrencySearchDelegate(selected),
           ),
           icon: const Icon(Icons.search),
         ),
@@ -687,7 +676,7 @@ class _CurrencyPickerScreenState extends State<CurrencyPickerScreen> {
             children: [
               const Text('Tiền tệ mặc định', style: TextStyle(fontSize: 18)),
               Text(
-                '${widget.selected} (${currencyInfo(widget.selected).name})',
+                '$selected (${currencyInfo(selected).name})',
                 textAlign: TextAlign.right,
                 style: const TextStyle(color: Colors.black54),
               ),
@@ -700,7 +689,7 @@ class _CurrencyPickerScreenState extends State<CurrencyPickerScreen> {
             itemCount: allCurrencies.length,
             itemBuilder: (_, i) {
               final c = allCurrencies[i];
-              final selected = c.code == widget.selected;
+              final isSelected = c.code == selected;
               return ListTile(
                 tileColor: Colors.white,
                 title: Text(
@@ -719,10 +708,10 @@ class _CurrencyPickerScreenState extends State<CurrencyPickerScreen> {
                     const SizedBox(width: 12),
                     CircleAvatar(
                       radius: 16,
-                      backgroundColor: selected
+                      backgroundColor: isSelected
                           ? T4.yellow
                           : Colors.transparent,
-                      child: selected
+                      child: isSelected
                           ? const Icon(Icons.check, color: Colors.black)
                           : null,
                     ),

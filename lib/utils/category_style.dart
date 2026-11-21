@@ -40,7 +40,7 @@ class CategoryStyle {
     'Thiết bị điện tử': Color(0xFF5C9BE0),
     'Du lịch': Color(0xFFFF9248),
     'Sức khỏe': Color(0xFFEF5350),
-    // Các tên có trong app mẫu (phòng khi TV2/TV5 thêm vào)
+    // Các danh mục bổ sung thường gặp
     'Nhà ở': Color(0xFFF06A9A),
     'Mượn tiền': Color(0xFFE6B83A),
     'Lương': Color(0xFFE5B73B),

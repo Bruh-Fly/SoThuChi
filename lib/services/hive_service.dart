@@ -29,7 +29,7 @@ class HiveService {
 
   static Box<dynamic> get settings => Hive.box<dynamic>('app_settings');
 
-  // --- HÀM CRUD BỔ SUNG CHO TV2 ---
+  // Các hàm CRUD giao dịch cơ bản
 
   // 1. Thêm mới giao dịch
   static Future<void> addExpense(Expense expense) async {

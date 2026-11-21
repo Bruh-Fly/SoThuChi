@@ -23,8 +23,7 @@ class BudgetService {
 
   static const String monthlyKey = '__monthly__';
 
-  //Khóa danh mục của một giao dịch
-  //Hiện AddExpenseScreen ghi title = category và khi sửa chỉ cập nhật title, nên dùng title. Khi TV2 cập nhật cả `category`, đổi duy nhất dòng này.
+  // Khóa danh mục của một giao dịch (ưu tiên title cho tương thích dữ liệu cũ).
   static String categoryOf(Expense e) => e.title;
 
   static bool _inMonth(Expense e, int month, int year) =>
