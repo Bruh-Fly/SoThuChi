@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
-import 'package:intl/intl.dart';
 import '../data/accounts/account_icon_catalog.dart';
 import '../models/expense.dart';
 import '../models/category_model.dart';
@@ -8,6 +7,7 @@ import '../models/account.dart';
 import '../services/account_transaction_service.dart';
 import '../services/category_service.dart';
 import '../services/hive_service.dart';
+import '../utils/number_input_helper.dart';
 import '../widgets/account/account_picker_sheet.dart';
 import '../widgets/account/account_selection_card.dart';
 import '../widgets/category/category_grid.dart';
@@ -57,7 +57,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
           }
         }
       }
-      amountStr = widget.expense!.amount.toInt().toString();
+      amountStr = formatEditableAmount(widget.expense!.amount);
       selectedDate = widget.expense!.date;
       note = widget.expense!.note;
       selectedAccountId = widget.expense!.accountId.isEmpty
@@ -241,8 +241,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final formatCurrency = NumberFormat("#,###");
-    double parsedAmount = double.tryParse(amountStr) ?? 0;
+    final parsedAmount = double.tryParse(amountStr) ?? 0;
     final isToday =
         selectedDate.day == DateTime.now().day &&
         selectedDate.month == DateTime.now().month &&
@@ -329,7 +328,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
           ),
           if (!isTransfer ||
               (sourceAccountId != null && targetAccountId != null))
-            _buildEntryPanel(formatCurrency, parsedAmount),
+            _buildEntryPanel(parsedAmount),
           if (_showKeypad)
             Container(
               color: Colors.grey[300],
@@ -468,10 +467,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
     },
   );
 
-  Widget _buildEntryPanel(
-    NumberFormat formatCurrency,
-    double parsedAmount,
-  ) => ValueListenableBuilder(
+  Widget _buildEntryPanel(double parsedAmount) => ValueListenableBuilder(
     valueListenable: HiveService.getAccountBox().listenable(),
     builder: (context, _, _) {
       final selected = isTransfer
@@ -520,7 +516,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                     icon: const Icon(Icons.close, size: 20),
                   ),
                 Text(
-                  '${formatCurrency.format(parsedAmount)} ${selected?.currencyCode ?? 'đ'}',
+                  '${formatDisplayAmount(parsedAmount)} ${selected?.currencyCode ?? 'đ'}',
                   style: const TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.bold,

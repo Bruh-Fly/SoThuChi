@@ -5,6 +5,7 @@ import '../data/accounts/account_icon_catalog.dart';
 import '../services/hive_service.dart';
 import '../services/account_transaction_service.dart';
 import '../utils/currency_data.dart';
+import '../utils/number_input_helper.dart';
 import '../utils/ui_helpers.dart';
 
 const _accountTypes = <String>[
@@ -309,7 +310,7 @@ class _AddAccountScreenState extends State<AddAccountScreen> {
     final a = widget.account;
     _name = TextEditingController(text: a?.name ?? '');
     _balance = TextEditingController(
-      text: a == null ? '0' : a.balance.toString(),
+      text: a == null ? '0' : formatEditableAmount(a.balance),
     );
     _type = a?.type ?? 'Mặc định';
     _code = a?.currencyCode ?? 'USD';
@@ -377,11 +378,7 @@ class _AddAccountScreenState extends State<AddAccountScreen> {
   Future<void> _save() async {
     if (_saving) return;
     final name = _name.text.trim();
-    final amount =
-        double.tryParse(
-          _balance.text.replaceAll(',', '').replaceAll('.', ''),
-        ) ??
-        0;
+    final amount = parseEditableAmount(_balance.text) ?? 0;
     if (name.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Vui lòng nhập tên tài khoản')),
