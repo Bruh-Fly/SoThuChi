@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:money_checker/app_routes.dart';
 import 'package:money_checker/screens/main_shell.dart';
-import 'package:money_checker/services/hive_service.dart';
-import 'package:money_checker/services/category_service.dart';
 import 'package:money_checker/screens/pin_lock_screen.dart';
+import 'package:money_checker/services/category_service.dart';
+import 'package:money_checker/services/hive_service.dart';
+import 'package:money_checker/services/theme_service.dart';
+import 'package:money_checker/theme/app_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Khởi tạo Hive, đăng ký adapter và mở các box
   await HiveService.init();
   await CategoryService.initialize();
 
@@ -20,17 +21,17 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Money Checker',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.yellow,
-        ),
-        useMaterial3: true,
+    return ValueListenableBuilder(
+      valueListenable: ThemeService.listenable,
+      builder: (context, _, _) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: 'Money Checker',
+        theme: AppTheme.light(),
+        darkTheme: AppTheme.dark(),
+        themeMode: ThemeService.themeMode,
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: const PinLockGate(child: MainShell()),
       ),
-      onGenerateRoute: AppRoutes.onGenerateRoute,
-      home: const PinLockGate(child: MainShell()),
     );
   }
 }
