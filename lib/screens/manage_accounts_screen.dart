@@ -7,7 +7,7 @@ import '../models/account.dart';
 import '../services/account_transaction_service.dart';
 import '../services/currency_service.dart';
 import '../services/hive_service.dart';
-import '../utils/ui_helpers.dart';
+import '../theme/app_colors.dart';
 import '../widgets/common/confirm_dialog.dart';
 import '../widgets/common/empty_state.dart';
 
@@ -52,18 +52,12 @@ class _ManageAccountsScreenState extends State<ManageAccountsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final colors = context.appColors;
+
     return Scaffold(
-      backgroundColor: T4.bg,
       appBar: AppBar(
-        backgroundColor: T4.yellow,
-        title: const Text(
-          'Quản lý tài khoản',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        leading: IconButton(
-          onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.arrow_back),
-        ),
+        title: const Text('Quản lý tài khoản'),
         actions: [
           IconButton(
             tooltip: 'Hướng dẫn',
@@ -98,12 +92,12 @@ class _ManageAccountsScreenState extends State<ManageAccountsScreen> {
                           final account = items[i];
                           return ListTile(
                             key: ValueKey(account.key),
-                            tileColor: Colors.white,
+                            tileColor: scheme.surface,
                             leading: Container(
                               width: 48,
                               height: 48,
                               decoration: BoxDecoration(
-                                color: T4.yellow,
+                                color: colors.brandYellow,
                                 borderRadius: BorderRadius.circular(14),
                               ),
                               child: Icon(
@@ -111,6 +105,7 @@ class _ManageAccountsScreenState extends State<ManageAccountsScreen> {
                                   account.iconCode,
                                 ),
                                 size: 26,
+                                color: colors.onBrandYellow,
                               ),
                             ),
                             title: Text(account.name),
@@ -123,9 +118,9 @@ class _ManageAccountsScreenState extends State<ManageAccountsScreen> {
                                 IconButton(
                                   tooltip: 'Xóa tài khoản',
                                   onPressed: () => _delete(context, account),
-                                  icon: const Icon(
+                                  icon: Icon(
                                     Icons.delete_outline,
-                                    color: Colors.grey,
+                                    color: scheme.onSurfaceVariant,
                                   ),
                                 ),
                                 IconButton(
@@ -135,9 +130,9 @@ class _ManageAccountsScreenState extends State<ManageAccountsScreen> {
                                     AppRoutes.addAccount,
                                     arguments: AddAccountArgs(account: account),
                                   ),
-                                  icon: const Icon(
+                                  icon: Icon(
                                     Icons.edit,
-                                    color: Colors.grey,
+                                    color: scheme.onSurfaceVariant,
                                   ),
                                 ),
                                 IconButton(
@@ -153,13 +148,13 @@ class _ManageAccountsScreenState extends State<ManageAccountsScreen> {
                                         ? Icons.push_pin
                                         : Icons.push_pin_outlined,
                                     color: account.pinned
-                                        ? Colors.black
-                                        : Colors.grey,
+                                        ? scheme.onSurface
+                                        : scheme.onSurfaceVariant,
                                   ),
                                 ),
-                                const Icon(
+                                Icon(
                                   Icons.drag_handle,
-                                  color: Colors.grey,
+                                  color: scheme.onSurfaceVariant,
                                 ),
                               ],
                             ),
@@ -173,16 +168,11 @@ class _ManageAccountsScreenState extends State<ManageAccountsScreen> {
                   padding: const EdgeInsets.all(16),
                   child: SizedBox(
                     width: double.infinity,
-                    child: ElevatedButton.icon(
+                    child: FilledButton.icon(
                       onPressed: () =>
                           Navigator.pushNamed(context, AppRoutes.addAccount),
                       icon: const Icon(Icons.add),
                       label: const Text('Thêm'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: T4.yellow,
-                        foregroundColor: Colors.black,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                      ),
                     ),
                   ),
                 ),

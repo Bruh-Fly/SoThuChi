@@ -6,9 +6,9 @@ import '../models/account.dart';
 import '../services/account_transaction_service.dart';
 import '../services/currency_service.dart';
 import '../services/hive_service.dart';
+import '../theme/app_colors.dart';
 import '../utils/currency_data.dart';
 import '../utils/number_input_helper.dart';
-import '../utils/ui_helpers.dart';
 
 const List<String> kAccountTypes = <String>[
   'Mặc định',
@@ -70,11 +70,11 @@ class _AddAccountScreenState extends State<AddAccountScreen> {
           height: MediaQuery.sizeOf(sheetContext).height * .65,
           child: Column(
             children: [
-              const Padding(
-                padding: EdgeInsets.all(16),
+              Padding(
+                padding: const EdgeInsets.all(16),
                 child: Text(
                   'Loại tài khoản',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  style: Theme.of(sheetContext).textTheme.titleMedium,
                 ),
               ),
               Expanded(
@@ -178,96 +178,93 @@ class _AddAccountScreenState extends State<AddAccountScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: T4.bg,
-    appBar: AppBar(
-      backgroundColor: T4.yellow,
-      title: Text(
-        _editing ? 'Sửa' : 'Thêm',
-        style: const TextStyle(fontWeight: FontWeight.bold),
-      ),
-      leading: TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text(
-          'Hủy',
-          style: TextStyle(color: Colors.black, fontSize: 16),
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_editing ? 'Sửa' : 'Thêm'),
+        leadingWidth: 72,
+        leading: TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Hủy'),
         ),
-      ),
-      actions: [
-        IconButton(
-          tooltip: 'Lưu tài khoản',
-          onPressed: _saving ? null : _save,
-          icon: const Icon(Icons.check, color: Colors.black, size: 30),
-        ),
-      ],
-    ),
-    body: ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        const _SectionLabel('Tên tài khoản'),
-        _InputBox(
-          child: TextField(
-            controller: _name,
-            decoration: const InputDecoration(
-              hintText: 'Vui lòng nhập tên tài khoản',
-              border: InputBorder.none,
-              contentPadding: EdgeInsets.all(16),
-            ),
-            style: const TextStyle(fontSize: 18),
+        actions: [
+          IconButton(
+            tooltip: 'Lưu tài khoản',
+            onPressed: _saving ? null : _save,
+            icon: const Icon(Icons.check, size: 28),
           ),
-        ),
-        const _SectionLabel('Loại'),
-        _SelectTile(text: '', value: _type, onTap: _pickType),
-        const _SectionLabel('Tiền tệ'),
-        _SelectTile(
-          text: '${_currency.code} (${_currency.symbol})',
-          value: _currency.name,
-          onTap: _pickCurrency,
-        ),
-        const _SectionLabel('Số tiền'),
-        _InputBox(
-          child: TextField(
-            controller: _balance,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-              border: InputBorder.none,
-              contentPadding: EdgeInsets.all(16),
-            ),
-            style: const TextStyle(fontSize: 18),
-          ),
-        ),
-        const _SectionLabel('Biểu tượng'),
-        _AccountIconPicker(
-          selected: _icon,
-          onChanged: (v) => setState(() => _icon = v),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Switch(
-                value: !_include,
-                onChanged: (v) => setState(() => _include = !v),
-                activeTrackColor: T4.yellow,
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const _SectionLabel('Tên tài khoản'),
+          _InputBox(
+            child: TextField(
+              controller: _name,
+              decoration: const InputDecoration(
+                hintText: 'Vui lòng nhập tên tài khoản',
+                border: InputBorder.none,
+                contentPadding: EdgeInsets.all(16),
               ),
-              const Text('Không tính vào tổng'),
-            ],
-          ),
-        ),
-        const _SectionLabel('Ghi chú'),
-        const _InputBox(
-          child: TextField(
-            maxLines: 3,
-            decoration: InputDecoration(
-              border: InputBorder.none,
-              contentPadding: EdgeInsets.all(16),
+              style: textTheme.bodyLarge,
             ),
           ),
-        ),
-      ],
-    ),
-  );
+          const _SectionLabel('Loại'),
+          _SelectTile(text: '', value: _type, onTap: _pickType),
+          const _SectionLabel('Tiền tệ'),
+          _SelectTile(
+            text: '${_currency.code} (${_currency.symbol})',
+            value: _currency.name,
+            onTap: _pickCurrency,
+          ),
+          const _SectionLabel('Số tiền'),
+          _InputBox(
+            child: TextField(
+              controller: _balance,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: const InputDecoration(
+                border: InputBorder.none,
+                contentPadding: EdgeInsets.all(16),
+              ),
+              style: textTheme.bodyLarge,
+            ),
+          ),
+          const _SectionLabel('Biểu tượng'),
+          _AccountIconPicker(
+            selected: _icon,
+            onChanged: (v) => setState(() => _icon = v),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Switch(
+                  value: !_include,
+                  onChanged: (v) => setState(() => _include = !v),
+                ),
+                const Text('Không tính vào tổng'),
+              ],
+            ),
+          ),
+          const _SectionLabel('Ghi chú'),
+          const _InputBox(
+            child: TextField(
+              maxLines: 3,
+              decoration: InputDecoration(
+                border: InputBorder.none,
+                contentPadding: EdgeInsets.all(16),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _SectionLabel extends StatelessWidget {
@@ -279,9 +276,9 @@ class _SectionLabel extends StatelessWidget {
     padding: const EdgeInsets.only(top: 18, bottom: 8, left: 4),
     child: Row(
       children: [
-        Container(width: 4, height: 27, color: T4.yellow),
+        Container(width: 4, height: 24, color: context.appColors.brandYellow),
         const SizedBox(width: 10),
-        Text(text, style: const TextStyle(fontSize: 17)),
+        Text(text, style: Theme.of(context).textTheme.titleMedium),
       ],
     ),
   );
@@ -294,8 +291,8 @@ class _InputBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(6),
+      color: Theme.of(context).colorScheme.surface,
+      borderRadius: BorderRadius.circular(8),
     ),
     child: child,
   );
@@ -311,21 +308,24 @@ class _SelectTile extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    child: Container(
-      color: Colors.white,
-      padding: const EdgeInsets.all(18),
-      child: Row(
-        children: [
-          if (text.isNotEmpty) Text(text, style: const TextStyle(fontSize: 18)),
-          if (text.isNotEmpty) const SizedBox(width: 18),
-          Expanded(child: Text(value, style: const TextStyle(fontSize: 18))),
-          const Icon(Icons.arrow_drop_down),
-        ],
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        color: theme.colorScheme.surface,
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            if (text.isNotEmpty) Text(text, style: theme.textTheme.bodyLarge),
+            if (text.isNotEmpty) const SizedBox(width: 16),
+            Expanded(child: Text(value, style: theme.textTheme.bodyLarge)),
+            const Icon(Icons.arrow_drop_down),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _AccountIconPicker extends StatelessWidget {
@@ -334,45 +334,56 @@ class _AccountIconPicker extends StatelessWidget {
   const _AccountIconPicker({required this.selected, required this.onChanged});
 
   @override
-  Widget build(BuildContext context) => Container(
-    color: Colors.white,
-    padding: const EdgeInsets.all(12),
-    child: Wrap(
-      spacing: 10,
-      runSpacing: 10,
-      children: [
-        for (final definition in AccountIconCatalog.all)
-          Tooltip(
-            message: definition.label,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: () => onChanged(definition.icon.codePoint),
-              child: SizedBox(
-                width: 64,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CircleAvatar(
-                      radius: 25,
-                      backgroundColor: selected == definition.icon.codePoint
-                          ? T4.yellow
-                          : Colors.grey.shade100,
-                      child: Icon(definition.icon, color: Colors.black54),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      definition.label,
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 10),
-                    ),
-                  ],
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final colors = context.appColors;
+
+    return Container(
+      color: scheme.surface,
+      padding: const EdgeInsets.all(12),
+      child: Wrap(
+        spacing: 10,
+        runSpacing: 10,
+        children: [
+          for (final definition in AccountIconCatalog.all)
+            Tooltip(
+              message: definition.label,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => onChanged(definition.icon.codePoint),
+                child: SizedBox(
+                  width: 64,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircleAvatar(
+                        radius: 25,
+                        backgroundColor: selected == definition.icon.codePoint
+                            ? colors.brandYellow
+                            : scheme.surfaceContainer,
+                        child: Icon(
+                          definition.icon,
+                          color: selected == definition.icon.codePoint
+                              ? colors.onBrandYellow
+                              : scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        definition.label,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelSmall,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
