@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
-import '../data/accounts/account_icon_catalog.dart';
-import '../models/expense.dart';
-import '../models/category_model.dart';
+
+import '../app_routes.dart';
 import '../models/account.dart';
+import '../models/category_model.dart';
+import '../models/expense.dart';
 import '../services/account_transaction_service.dart';
 import '../services/category_service.dart';
 import '../services/currency_service.dart';
@@ -14,7 +15,8 @@ import '../utils/number_input_helper.dart';
 import '../widgets/account/account_picker_sheet.dart';
 import '../widgets/account/account_selection_card.dart';
 import '../widgets/category/category_grid.dart';
-import 'category_settings_screen.dart';
+import '../widgets/expense/expense_entry_panel.dart';
+import '../widgets/expense/expense_keypad.dart';
 
 class AddExpenseScreen extends StatefulWidget {
   final Expense? expense;
@@ -27,10 +29,10 @@ class AddExpenseScreen extends StatefulWidget {
 
 class _AddExpenseScreenState extends State<AddExpenseScreen> {
   bool isIncome = false;
-  String selectedCategory = "";
-  String selectedCategoryId = "";
-  String amountStr = "0";
-  String note = "";
+  String selectedCategory = '';
+  String selectedCategoryId = '';
+  String amountStr = '0';
+  String note = '';
   String? selectedAccountId;
   String? sourceAccountId;
   String? targetAccountId;
@@ -47,30 +49,29 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
     super.initState();
     _noteController = TextEditingController(text: widget.expense?.note ?? '');
     if (widget.expense != null) {
-      isIncome = widget.expense!.isIncome;
-      isTransfer = widget.expense!.isTransfer;
+      final existing = widget.expense!;
+      isIncome = existing.isIncome;
+      isTransfer = existing.isTransfer;
       final matchedCategory = isTransfer
           ? null
           : CategoryService.find(
-              id: widget.expense!.categoryId,
-              name: widget.expense!.category.isNotEmpty
-                  ? widget.expense!.category
-                  : widget.expense!.title,
+              id: existing.categoryId,
+              name: existing.category.isNotEmpty
+                  ? existing.category
+                  : existing.title,
               isIncome: isIncome,
             );
-      selectedCategory = matchedCategory?.name ?? widget.expense!.title;
-      selectedCategoryId = matchedCategory?.id ?? widget.expense!.categoryId;
-      amountStr = formatEditableAmount(widget.expense!.amount);
-      selectedDate = widget.expense!.date;
-      note = widget.expense!.note;
-      selectedAccountId = widget.expense!.accountId.isEmpty
+      selectedCategory = matchedCategory?.name ?? existing.title;
+      selectedCategoryId = matchedCategory?.id ?? existing.categoryId;
+      amountStr = formatEditableAmount(existing.amount);
+      selectedDate = existing.date;
+      note = existing.note;
+      selectedAccountId = existing.accountId.isEmpty
           ? null
-          : widget.expense!.accountId;
-      sourceAccountId = widget.expense!.isTransfer
-          ? widget.expense!.accountId
-          : null;
-      targetAccountId = widget.expense!.isTransfer
-          ? widget.expense!.transferToAccountId
+          : existing.accountId;
+      sourceAccountId = existing.isTransfer ? existing.accountId : null;
+      targetAccountId = existing.isTransfer
+          ? existing.transferToAccountId
           : null;
       _showKeypad = true;
 
@@ -98,18 +99,13 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
     );
-    if (picked != null) {
-      setState(() {
-        selectedDate = picked;
-      });
-    }
+    if (picked != null) setState(() => selectedDate = picked);
   }
 
   String _activeCurrencyCode() {
     final accounts = HiveService.getAccountBox().values;
     final id = isTransfer ? sourceAccountId : selectedAccountId;
-    final selected = _accountById(accounts, id);
-    return CurrencyService.effectiveCode(selected?.currencyCode);
+    return CurrencyService.effectiveCode(_accountById(accounts, id)?.currencyCode);
   }
 
   void _normalizeAmountForCurrency(String currencyCode) {
@@ -118,7 +114,9 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
       amountStr = '0';
       return;
     }
-    amountStr = formatEditableAmount(CurrencyService.round(parsed, currencyCode));
+    amountStr = formatEditableAmount(
+      CurrencyService.round(parsed, currencyCode),
+    );
   }
 
   Future<void> _pickTransactionAccount() async {
@@ -164,7 +162,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
   }
 
   void _onKeypadPressed(String text) {
-    if (text == "Hôm nay" || text.contains("/")) {
+    if (text == 'Hôm nay' || text.contains('/')) {
       _pickDate();
       return;
     }
@@ -180,7 +178,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
     if (amount <= 0 || (!isTransfer && selectedCategory.isEmpty)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text("Vui lòng chọn danh mục và nhập số tiền lớn hơn 0!"),
+          content: Text('Vui lòng chọn danh mục và nhập số tiền lớn hơn 0!'),
         ),
       );
       return;
@@ -253,12 +251,12 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
   @override
   Widget build(BuildContext context) {
     final parsedAmount = double.tryParse(amountStr) ?? 0;
-    final activeCode = _activeCurrencyCode();
-    final allowDecimal = currencyInfo(activeCode).decimalDigits > 0;
+    final allowDecimal = currencyInfo(_activeCurrencyCode()).decimalDigits > 0;
+    final now = DateTime.now();
     final isToday =
-        selectedDate.day == DateTime.now().day &&
-        selectedDate.month == DateTime.now().month &&
-        selectedDate.year == DateTime.now().year;
+        selectedDate.day == now.day &&
+        selectedDate.month == now.month &&
+        selectedDate.year == now.year;
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -268,7 +266,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
         leading: TextButton(
           onPressed: () => Navigator.pop(context),
           child: const Text(
-            "Hủy",
+            'Hủy',
             style: TextStyle(color: Colors.black, fontSize: 16),
           ),
         ),
@@ -280,7 +278,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
           ),
         ],
         title: Text(
-          widget.expense != null ? "Sửa" : "Thêm",
+          widget.expense != null ? 'Sửa' : 'Thêm',
           style: const TextStyle(
             color: Colors.black,
             fontWeight: FontWeight.bold,
@@ -290,34 +288,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
       ),
       body: Column(
         children: [
-          Container(
-            color: const Color(0xFFFFD740),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Container(
-              decoration: BoxDecoration(
-                border: Border.all(color: Colors.black87),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                children: [
-                  _buildTabButton("Chi tiêu", !isIncome, 0),
-                  _buildTabButton("Thu nhập", isIncome, 1),
-                  _buildTabButton("Chuyển khoản", isTransfer, 2),
-                  IconButton(
-                    tooltip: 'Cài đặt danh mục',
-                    onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            CategorySettingsScreen(isIncome: isIncome),
-                      ),
-                    ),
-                    icon: const Icon(Icons.settings_outlined),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          _buildTypeTabBar(),
           Expanded(
             child: PageView(
               controller: _pageController,
@@ -325,9 +296,8 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                 FocusScope.of(context).unfocus();
                 setState(() {
                   _showKeypad = false;
-                  selectedCategory = "";
+                  selectedCategory = '';
                   isTransfer = index == 2;
-
                   if (index == 0) isIncome = false;
                   if (index == 1) isIncome = true;
                 });
@@ -341,110 +311,126 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
           ),
           if (!isTransfer ||
               (sourceAccountId != null && targetAccountId != null))
-            _buildEntryPanel(parsedAmount),
+            ValueListenableBuilder(
+              valueListenable: HiveService.getAccountBox().listenable(),
+              builder: (context, _, _) {
+                final accounts = HiveService.getAccountBox().values;
+                final selected = _accountById(
+                  accounts,
+                  isTransfer ? sourceAccountId : selectedAccountId,
+                );
+                return ExpenseEntryPanel(
+                  selectedAccount: selected,
+                  isTransfer: isTransfer,
+                  amountStr: amountStr,
+                  parsedAmount: parsedAmount,
+                  noteController: _noteController,
+                  onPickAccount: isTransfer
+                      ? _pickTransferSource
+                      : _pickTransactionAccount,
+                  onClearAccount: () => setState(() {
+                    if (isTransfer) {
+                      sourceAccountId = null;
+                      _showKeypad = false;
+                    } else {
+                      selectedAccountId = null;
+                    }
+                  }),
+                  onNoteChanged: (value) => note = value,
+                  onNoteTap: () => setState(() => _showKeypad = false),
+                );
+              },
+            ),
           if (_showKeypad)
-            Container(
-              color: Colors.grey[300],
-              child: Table(
-                children: [
-                  TableRow(
-                    children: [
-                      _buildNumKey("7"),
-                      _buildNumKey("8"),
-                      _buildNumKey("9"),
-                      _buildNumKey(
-                        isToday
-                            ? "Hôm nay"
-                            : "${selectedDate.day}/${selectedDate.month}",
-                        isAction: true,
-                      ),
-                    ],
-                  ),
-                  TableRow(
-                    children: [
-                      _buildNumKey("4"),
-                      _buildNumKey("5"),
-                      _buildNumKey("6"),
-                      _buildNumKey("C", isAction: true),
-                    ],
-                  ),
-                  TableRow(
-                    children: [
-                      _buildNumKey("1"),
-                      _buildNumKey("2"),
-                      _buildNumKey("3"),
-                      _buildNumKey("⌫"),
-                    ],
-                  ),
-                  TableRow(
-                    children: [
-                      _buildNumKey("0"),
-                      _buildNumKey("00"),
-                      _buildNumKey(allowDecimal ? "." : "000"),
-                      _buildDoneKey(),
-                    ],
-                  ),
-                ],
-              ),
+            ExpenseKeypad(
+              dateLabel: isToday
+                  ? 'Hôm nay'
+                  : '${selectedDate.day}/${selectedDate.month}',
+              allowDecimal: allowDecimal,
+              onKeyPressed: _onKeypadPressed,
+              onDone: _save,
             ),
         ],
       ),
     );
   }
 
-  Widget _buildTabButton(String title, bool isActive, int pageIndex) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: () {
-          FocusScope.of(context).unfocus();
-          _pageController.animateToPage(
-            pageIndex,
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeInOut,
-          );
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(
-            color: isActive ? Colors.black : Colors.transparent,
-            borderRadius: BorderRadius.circular(6),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            title,
-            style: TextStyle(
-              color: isActive ? const Color(0xFFFFD740) : Colors.black87,
-              fontWeight: FontWeight.bold,
+  Widget _buildTypeTabBar() => Container(
+    color: const Color(0xFFFFD740),
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    child: Container(
+      decoration: BoxDecoration(
+        border: Border.all(color: Colors.black87),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        children: [
+          _buildTabButton('Chi tiêu', !isIncome && !isTransfer, 0),
+          _buildTabButton('Thu nhập', isIncome && !isTransfer, 1),
+          _buildTabButton('Chuyển khoản', isTransfer, 2),
+          IconButton(
+            tooltip: 'Cài đặt danh mục',
+            onPressed: () => Navigator.pushNamed(
+              context,
+              AppRoutes.categorySettings,
+              arguments: CategorySettingsArgs(isIncome: isIncome),
             ),
+            icon: const Icon(Icons.settings_outlined),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _buildTabButton(String title, bool isActive, int pageIndex) => Expanded(
+    child: GestureDetector(
+      onTap: () {
+        FocusScope.of(context).unfocus();
+        _pageController.animateToPage(
+          pageIndex,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeInOut,
+        );
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(
+          color: isActive ? Colors.black : Colors.transparent,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          title,
+          style: TextStyle(
+            color: isActive ? const Color(0xFFFFD740) : Colors.black87,
+            fontWeight: FontWeight.bold,
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 
-  Widget _buildCategoryList(bool income) {
-    return ValueListenableBuilder(
-      valueListenable: CategoryService.listenable,
-      builder: (context, _, child) {
-        final categories = CategoryService.ofType(income);
-        final currentId = selectedCategoryId.isNotEmpty
-            ? selectedCategoryId
-            : _categoryIdForName(categories, selectedCategory);
-        return CategoryGrid(
-          categories: categories,
-          selectedCategoryId: currentId,
-          onCategorySelected: (category) {
-            FocusScope.of(context).unfocus();
-            setState(() {
-              selectedCategory = category.name;
-              selectedCategoryId = category.id;
-              _showKeypad = true;
-            });
-          },
-        );
-      },
-    );
-  }
+  Widget _buildCategoryList(bool income) => ValueListenableBuilder(
+    valueListenable: CategoryService.listenable,
+    builder: (context, _, _) {
+      final categories = CategoryService.ofType(income);
+      final currentId = selectedCategoryId.isNotEmpty
+          ? selectedCategoryId
+          : _categoryIdForName(categories, selectedCategory);
+      return CategoryGrid(
+        categories: categories,
+        selectedCategoryId: currentId,
+        onCategorySelected: (category) {
+          FocusScope.of(context).unfocus();
+          setState(() {
+            selectedCategory = category.name;
+            selectedCategoryId = category.id;
+            _showKeypad = true;
+          });
+        },
+      );
+    },
+  );
 
   Widget _buildTransferAccounts() => ValueListenableBuilder(
     valueListenable: HiveService.getAccountBox().listenable(),
@@ -480,87 +466,6 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
     },
   );
 
-  Widget _buildEntryPanel(double parsedAmount) => ValueListenableBuilder(
-    valueListenable: HiveService.getAccountBox().listenable(),
-    builder: (context, _, _) {
-      final selected = isTransfer
-          ? _accountById(HiveService.getAccountBox().values, sourceAccountId)
-          : _accountById(HiveService.getAccountBox().values, selectedAccountId);
-      return Container(
-        color: Colors.grey[200],
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                IconButton(
-                  tooltip: isTransfer
-                      ? 'Chọn tài khoản nguồn'
-                      : 'Chọn tài khoản',
-                  onPressed: isTransfer
-                      ? _pickTransferSource
-                      : _pickTransactionAccount,
-                  icon: Icon(
-                    selected == null
-                        ? Icons.account_balance_wallet_outlined
-                        : AccountIconCatalog.iconByCodePoint(selected.iconCode),
-                    color: Colors.black54,
-                  ),
-                ),
-                Expanded(
-                  child: Text(
-                    selected?.name ?? 'Không gắn tài khoản',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.black54),
-                  ),
-                ),
-                if (selected != null)
-                  IconButton(
-                    tooltip: 'Bỏ chọn tài khoản',
-                    onPressed: () => setState(() {
-                      if (isTransfer) {
-                        sourceAccountId = null;
-                        _showKeypad = false;
-                      } else {
-                        selectedAccountId = null;
-                      }
-                    }),
-                    icon: const Icon(Icons.close, size: 20),
-                  ),
-                Text(
-                  amountStr.endsWith('.')
-                      ? '${CurrencyService.format(parsedAmount, currencyCode: selected?.currencyCode, showSymbol: false)}, ${currencyInfo(CurrencyService.effectiveCode(selected?.currencyCode)).symbol}'
-                      : CurrencyService.format(
-                          parsedAmount,
-                          currencyCode: selected?.currencyCode,
-                        ),
-                  style: const TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black,
-                  ),
-                ),
-              ],
-            ),
-            const Divider(color: Colors.grey),
-            TextField(
-              controller: _noteController,
-              onChanged: (value) => note = value,
-              onTap: () => setState(() => _showKeypad = false),
-              decoration: const InputDecoration(
-                hintText: 'Ghi chú: Nhập ghi chú...',
-                hintStyle: TextStyle(color: Colors.grey),
-                border: InputBorder.none,
-                isDense: true,
-              ),
-            ),
-          ],
-        ),
-      );
-    },
-  );
-
   Account? _accountById(Iterable<Account> accounts, String? id) {
     if (id == null) return null;
     for (final account in accounts) {
@@ -574,50 +479,5 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
       if (category.name == name) return category.id;
     }
     return null;
-  }
-
-  Widget _buildNumKey(String text, {bool isAction = false}) {
-    return TableCell(
-      child: InkWell(
-        onTap: () => _onKeypadPressed(text),
-        child: Container(
-          height: 50,
-          margin: const EdgeInsets.all(2),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(4),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            text,
-            style: TextStyle(
-              fontSize: isAction ? 14 : 20,
-              fontWeight: FontWeight.w500,
-              color: (text == "Hôm nay" || text.contains("/"))
-                  ? Colors.orange[700]
-                  : Colors.black87,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDoneKey() {
-    return TableCell(
-      child: InkWell(
-        onTap: _save,
-        child: Container(
-          height: 50,
-          margin: const EdgeInsets.all(2),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFD740),
-            borderRadius: BorderRadius.circular(4),
-          ),
-          alignment: Alignment.center,
-          child: const Icon(Icons.check, color: Colors.black, size: 28),
-        ),
-      ),
-    );
   }
 }
