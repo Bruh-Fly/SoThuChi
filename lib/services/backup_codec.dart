@@ -11,6 +11,25 @@ import 'backup_service.dart';
 class BackupCodec {
   BackupCodec._();
 
+  static Map<String, dynamic> toMap({
+    required DateTime exportedAt,
+    required Iterable<Account> accounts,
+    required Iterable<CategoryModel> categories,
+    required Iterable<Budget> budgets,
+    required Iterable<Expense> expenses,
+  }) => <String, dynamic>{
+    'schemaVersion': BackupService.currentSchemaVersion,
+    'app': BackupService.appIdentifier,
+    'exportedAt': exportedAt.toUtc().toIso8601String(),
+    'amountRepresentation': BackupService.currentAmountRepresentation,
+    'data': <String, dynamic>{
+      'accounts': accounts.map(_accountToMap).toList(growable: false),
+      'categories': categories.map((c) => c.toMap()).toList(growable: false),
+      'budgets': budgets.map(_budgetToMap).toList(growable: false),
+      'expenses': expenses.map(_expenseToMap).toList(growable: false),
+    },
+  };
+
   static String encode({
     required DateTime exportedAt,
     required Iterable<Account> accounts,
@@ -18,18 +37,13 @@ class BackupCodec {
     required Iterable<Budget> budgets,
     required Iterable<Expense> expenses,
   }) {
-    final map = <String, dynamic>{
-      'schemaVersion': BackupService.currentSchemaVersion,
-      'app': BackupService.appIdentifier,
-      'exportedAt': exportedAt.toUtc().toIso8601String(),
-      'amountRepresentation': BackupService.currentAmountRepresentation,
-      'data': <String, dynamic>{
-        'accounts': accounts.map(_accountToMap).toList(growable: false),
-        'categories': categories.map((c) => c.toMap()).toList(growable: false),
-        'budgets': budgets.map(_budgetToMap).toList(growable: false),
-        'expenses': expenses.map(_expenseToMap).toList(growable: false),
-      },
-    };
+    final map = toMap(
+      exportedAt: exportedAt,
+      accounts: accounts,
+      categories: categories,
+      budgets: budgets,
+      expenses: expenses,
+    );
     return const JsonEncoder.withIndent('  ').convert(map);
   }
 

@@ -1,7 +1,7 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../models/account.dart';
@@ -12,6 +12,11 @@ import '../repositories/category_repository.dart';
 import 'backup_codec.dart';
 import 'category_service.dart';
 import 'hive_service.dart';
+
+Uint8List _encodeBackupJsonBytes(Map<String, dynamic> payloadMap) {
+  final text = const JsonEncoder.withIndent('  ').convert(payloadMap);
+  return Uint8List.fromList(utf8.encode(text));
+}
 
 class BackupValidationException implements Exception {
   final String message;
@@ -84,10 +89,20 @@ class BackupService {
     expenses: HiveService.getBox().values,
   );
 
+  static Future<Uint8List> exportJsonBytesAsync({DateTime? now}) {
+    final map = BackupCodec.toMap(
+      exportedAt: now ?? DateTime.now(),
+      accounts: HiveService.getAccountBox().values,
+      categories: CategoryService.all,
+      budgets: HiveService.getBudgetBox().values,
+      expenses: HiveService.getBox().values,
+    );
+    return compute(_encodeBackupJsonBytes, map);
+  }
+
   static Future<void> exportAndShare() async {
     final now = DateTime.now();
-    final jsonText = exportJsonString(now: now);
-    final bytes = Uint8List.fromList(utf8.encode(jsonText));
+    final bytes = await exportJsonBytesAsync(now: now);
     final stamp =
         '${now.year}'
         '${now.month.toString().padLeft(2, '0')}'
