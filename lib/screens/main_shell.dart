@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_colors.dart';
 import '../utils/motion_utils.dart';
+import '../widgets/common/responsive_center.dart';
 import 'add_expense_screen.dart';
 import 'chart_screen.dart';
 import 'home_screen.dart';
@@ -66,9 +67,12 @@ class _MainShellState extends State<MainShell>
     final colors = context.appColors;
 
     return Scaffold(
-      body: FadeTransition(
-        opacity: _tabOpacity,
-        child: IndexedStack(index: _selectedIndex, children: _tabs),
+      body: ResponsiveCenter(
+        maxWidth: 840,
+        child: FadeTransition(
+          opacity: _tabOpacity,
+          child: IndexedStack(index: _selectedIndex, children: _tabs),
+        ),
       ),
       floatingActionButton: _selectedIndex == 3
           ? null
