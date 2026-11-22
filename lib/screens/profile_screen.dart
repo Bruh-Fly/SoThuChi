@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:money_checker/app_routes.dart';
 import 'package:money_checker/l10n/app_localizations.dart';
 import 'package:money_checker/services/backup_service.dart';
+import 'package:money_checker/services/biometric_auth_service.dart';
 import 'package:money_checker/services/category_service.dart';
 import 'package:money_checker/services/currency_service.dart';
 import 'package:money_checker/services/hive_service.dart';
@@ -25,6 +26,38 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   bool _busy = false;
+  bool _biometricSupported = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBiometricSupport();
+  }
+
+  Future<void> _loadBiometricSupport() async {
+    final supported = await BiometricAuthService.isDeviceCapable();
+    if (mounted) setState(() => _biometricSupported = supported);
+  }
+
+  Future<void> _toggleBiometric(bool value) async {
+    if (!value) {
+      await BiometricAuthService.setEnabled(false);
+      if (mounted) setState(() {});
+      return;
+    }
+    final status = await BiometricAuthService.authenticate(
+      localizedReason: 'Xác thực để bật mở khóa bằng sinh trắc học',
+    );
+    if (!mounted) return;
+    if (status == BiometricAuthStatus.success) {
+      await BiometricAuthService.setEnabled(true);
+      setState(() {});
+      _showMessage('Đã bật mở khóa bằng sinh trắc học.');
+    } else {
+      final msg = BiometricAuthService.messageFor(status);
+      if (msg != null) _showMessage(msg);
+    }
+  }
 
   void _showMessage(String message) {
     if (!mounted) return;
@@ -406,6 +439,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     onChanged: (_) => _changePin(hasPin),
                   ),
                 ),
+                if (hasPin && _biometricSupported) ...[
+                  const Divider(height: 1),
+                  SwitchListTile(
+                    secondary: const Icon(Icons.fingerprint),
+                    title: const Text('Mở khóa bằng vân tay / khuôn mặt'),
+                    subtitle: const Text(
+                      'Mở khóa nhanh bằng sinh trắc học, luôn hỗ trợ dự phòng bằng mã PIN',
+                    ),
+                    value: BiometricAuthService.enabled,
+                    onChanged: _toggleBiometric,
+                  ),
+                ],
                 if (hasPin)
                   ListTile(
                     leading: const Icon(Icons.lock_open),

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:money_checker/services/biometric_auth_service.dart';
 import 'package:money_checker/services/pin_security_service.dart';
 import 'package:money_checker/services/privacy_service.dart';
 import 'package:money_checker/utils/motion_utils.dart';
@@ -101,6 +102,8 @@ class _PinEntryScreenState extends State<PinEntryScreen>
   String _error = '';
   Timer? _lockoutTimer;
   Duration _lockoutRemaining = Duration.zero;
+  bool _biometricAvailable = false;
+  bool _biometricRunning = false;
 
   late final AnimationController _shakeController = AnimationController(
     vsync: this,
@@ -118,6 +121,45 @@ class _PinEntryScreenState extends State<PinEntryScreen>
   void initState() {
     super.initState();
     _syncLockoutState();
+    _initBiometric();
+  }
+
+  Future<void> _initBiometric() async {
+    if (!BiometricAuthService.enabled) return;
+    final available = await BiometricAuthService.isAvailable();
+    if (!mounted) return;
+    setState(() => _biometricAvailable = available);
+    if (available && _lockoutRemaining == Duration.zero) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _lockoutRemaining == Duration.zero) {
+          _authenticateWithBiometrics();
+        }
+      });
+    }
+  }
+
+  Future<void> _authenticateWithBiometrics() async {
+    if (_biometricRunning || _lockoutRemaining > Duration.zero) return;
+    setState(() => _biometricRunning = true);
+    final status = await BiometricAuthService.authenticate();
+    if (!mounted) return;
+    setState(() => _biometricRunning = false);
+
+    if (status == BiometricAuthStatus.success) {
+      HapticFeedback.lightImpact();
+      if (widget.onVerified != null) {
+        widget.onVerified!();
+      } else {
+        Navigator.pop(context, true);
+      }
+      return;
+    }
+
+    // Mọi ca thất bại / hủy / chưa đăng ký / bị khóa tạm đều quay về nhập PIN.
+    final fallbackMsg = BiometricAuthService.messageFor(status);
+    if (fallbackMsg != null) {
+      setState(() => _error = fallbackMsg);
+    }
   }
 
   @override
@@ -272,6 +314,19 @@ class _PinEntryScreenState extends State<PinEntryScreen>
                       ),
                     ),
                   ),
+                  if (BiometricAuthService.enabled &&
+                      _biometricAvailable &&
+                      _lockoutRemaining == Duration.zero)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: OutlinedButton.icon(
+                        onPressed: _biometricRunning
+                            ? null
+                            : _authenticateWithBiometrics,
+                        icon: const Icon(Icons.fingerprint),
+                        label: const Text('Mở khóa bằng sinh trắc học'),
+                      ),
+                    ),
                 ],
               ),
             ),
