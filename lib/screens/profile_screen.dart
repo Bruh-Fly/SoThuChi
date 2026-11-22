@@ -474,6 +474,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ],
             ),
           ),
+          const SizedBox(height: 16),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.info_outline),
+              title: const Text('Giới thiệu & Quyền riêng tư'),
+              subtitle: const Text('Phiên bản 1.0.0 • Chính sách dữ liệu ngoại tuyến'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.pushNamed(context, AppRoutes.aboutPrivacy),
+            ),
+          ),
         ],
       ),
     );

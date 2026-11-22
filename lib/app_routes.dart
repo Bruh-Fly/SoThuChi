@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'models/account.dart';
 import 'models/category_model.dart';
 import 'models/expense.dart';
+import 'screens/about_privacy_screen.dart';
 import 'screens/add_account_screen.dart';
 import 'screens/add_category_screen.dart';
 import 'screens/add_expense_screen.dart';
@@ -81,6 +82,7 @@ class AppRoutes {
   static const String addCategory = '/category/add';
   static const String pinManagement = '/pin/manage';
   static const String pinEntry = '/pin/entry';
+  static const String aboutPrivacy = '/about/privacy';
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
@@ -161,6 +163,11 @@ class AppRoutes {
           settings: settings,
           builder: (_) =>
               PinEntryScreen(title: args.title, onVerified: args.onVerified),
+        );
+      case aboutPrivacy:
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const AboutPrivacyScreen(),
         );
       default:
         return MaterialPageRoute<void>(
