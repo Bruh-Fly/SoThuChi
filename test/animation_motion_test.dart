@@ -68,8 +68,12 @@ void main() {
       await tester.tap(find.text(digit));
       await tester.pump();
     }
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 80)),
+    );
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('PIN không chính xác'), findsOneWidget);
+    expect(find.textContaining('PIN không chính xác'), findsOneWidget);
 
     // Kiểm tra BudgetRing với disableAnimations: true không lỗi
     const summary = BudgetSummary(1000000, 750000);

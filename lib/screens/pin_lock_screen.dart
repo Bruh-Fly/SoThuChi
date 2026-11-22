@@ -1,14 +1,11 @@
-import 'dart:convert';
+import 'dart:async';
 
-import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:money_checker/services/hive_service.dart';
+import 'package:money_checker/services/pin_security_service.dart';
+import 'package:money_checker/services/privacy_service.dart';
 import 'package:money_checker/utils/motion_utils.dart';
 import 'package:money_checker/widgets/common/pin_pad.dart';
-
-String _pinHash(String pin, String salt) =>
-    sha256.convert(utf8.encode('$salt:$pin')).toString();
 
 class PinManagementScreen extends StatefulWidget {
   final bool enabled;
@@ -32,9 +29,7 @@ class _PinManagementScreenState extends State<PinManagementScreen> {
     final next = _pin + value;
     setState(() => _pin = next);
     if (next.length == 4) {
-      final salt = DateTime.now().microsecondsSinceEpoch.toString();
-      await HiveService.settings.put('pin_salt', salt);
-      await HiveService.settings.put('pin_hash', _pinHash(next, salt));
+      await PinSecurityService.setPin(next);
       if (mounted) Navigator.pop(context, true);
     }
   }
@@ -67,7 +62,7 @@ class _PinManagementScreenState extends State<PinManagementScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Mã PIN được lưu dưới dạng mã băm có salt trên thiết bị.',
+                        'Mã PIN được lưu dưới dạng mã băm SHA-256 kèm salt ngẫu nhiên an toàn trên thiết bị.',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
@@ -104,6 +99,9 @@ class _PinEntryScreenState extends State<PinEntryScreen>
     with SingleTickerProviderStateMixin {
   String _pin = '';
   String _error = '';
+  Timer? _lockoutTimer;
+  Duration _lockoutRemaining = Duration.zero;
+
   late final AnimationController _shakeController = AnimationController(
     vsync: this,
     duration: MotionUtils.emphasis,
@@ -117,12 +115,65 @@ class _PinEntryScreenState extends State<PinEntryScreen>
   ]).animate(_shakeController);
 
   @override
+  void initState() {
+    super.initState();
+    _syncLockoutState();
+  }
+
+  @override
   void dispose() {
+    _lockoutTimer?.cancel();
     _shakeController.dispose();
     super.dispose();
   }
 
+  void _syncLockoutState() {
+    final remaining = PinSecurityService.lockoutRemaining();
+    if (remaining > Duration.zero) {
+      _startLockoutCountdown(remaining);
+    }
+  }
+
+  void _startLockoutCountdown(Duration duration) {
+    _lockoutTimer?.cancel();
+    setState(() {
+      _lockoutRemaining = duration;
+      _error = 'Nhập sai quá nhiều lần. Thử lại sau ${_formatSecs(duration)}.';
+    });
+    _lockoutTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      final remaining = PinSecurityService.lockoutRemaining();
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (remaining <= Duration.zero) {
+        timer.cancel();
+        setState(() {
+          _lockoutRemaining = Duration.zero;
+          _error = '';
+        });
+      } else {
+        setState(() {
+          _lockoutRemaining = remaining;
+          _error =
+              'Nhập sai quá nhiều lần. Thử lại sau ${_formatSecs(remaining)}.';
+        });
+      }
+    });
+  }
+
+  String _formatSecs(Duration d) {
+    final totalSecs = d.inSeconds + (d.inMilliseconds % 1000 > 0 ? 1 : 0);
+    if (totalSecs >= 60) {
+      final m = totalSecs ~/ 60;
+      final s = totalSecs % 60;
+      return '${m}p ${s.toString().padLeft(2, '0')}s';
+    }
+    return '${totalSecs}s';
+  }
+
   Future<void> _key(String key) async {
+    if (_lockoutRemaining > Duration.zero) return;
     if (key == '⌫') {
       setState(() {
         if (_pin.isNotEmpty) _pin = _pin.substring(0, _pin.length - 1);
@@ -133,14 +184,13 @@ class _PinEntryScreenState extends State<PinEntryScreen>
     _pin += key;
     setState(() {});
     if (_pin.length == 4) {
-      final salt =
-          HiveService.settings.get('pin_salt', defaultValue: '') as String;
-      final expected = HiveService.settings.get('pin_hash');
-      if (expected is String && expected == _pinHash(_pin, salt)) {
+      final result = await PinSecurityService.verify(_pin);
+      if (!mounted) return;
+      if (result.success) {
         HapticFeedback.lightImpact();
         if (widget.onVerified != null) {
           widget.onVerified!();
-        } else if (mounted) {
+        } else {
           Navigator.pop(context, true);
         }
       } else {
@@ -148,10 +198,16 @@ class _PinEntryScreenState extends State<PinEntryScreen>
         if (!MotionUtils.isReduced(context)) {
           _shakeController.forward(from: 0.0);
         }
-        setState(() {
+        if (result.locked) {
           _pin = '';
-          _error = 'PIN không chính xác';
-        });
+          _startLockoutCountdown(result.lockoutRemaining);
+        } else {
+          setState(() {
+            _pin = '';
+            _error =
+                'PIN không chính xác. Còn ${result.remainingAttempts} lần thử.';
+          });
+        }
       }
     }
   }
@@ -176,7 +232,9 @@ class _PinEntryScreenState extends State<PinEntryScreen>
                     children: [
                       const SizedBox(height: 16),
                       Icon(
-                        Icons.lock_outline,
+                        _lockoutRemaining > Duration.zero
+                            ? Icons.lock_clock_outlined
+                            : Icons.lock_outline,
                         size: 48,
                         color: theme.colorScheme.onSurface,
                       ),
@@ -203,7 +261,16 @@ class _PinEntryScreenState extends State<PinEntryScreen>
                       offset: Offset(_shakeOffset.value, 0),
                       child: child,
                     ),
-                    child: PinPad(filledLength: _pin.length, onKeyPressed: _key),
+                    child: IgnorePointer(
+                      ignoring: _lockoutRemaining > Duration.zero,
+                      child: Opacity(
+                        opacity: _lockoutRemaining > Duration.zero ? 0.45 : 1.0,
+                        child: PinPad(
+                          filledLength: _pin.length,
+                          onKeyPressed: _key,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -224,12 +291,14 @@ class PinLockGate extends StatefulWidget {
 }
 
 class _PinLockGateState extends State<PinLockGate> with WidgetsBindingObserver {
-  bool _locked = HiveService.settings.get('pin_hash') is String;
+  bool _locked = PinSecurityService.hasPin;
+  bool _privacyCovered = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    PrivacyService.syncPlatformFlag();
   }
 
   @override
@@ -240,18 +309,55 @@ class _PinLockGateState extends State<PinLockGate> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused &&
-        HiveService.settings.get('pin_hash') is String) {
-      setState(() => _locked = true);
+    final shouldCover = PrivacyService.enabled || PinSecurityService.hasPin;
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused) {
+      setState(() {
+        if (shouldCover) _privacyCovered = true;
+        if (state == AppLifecycleState.paused && PinSecurityService.hasPin) {
+          _locked = true;
+        }
+      });
+    } else if (state == AppLifecycleState.resumed) {
+      if (_privacyCovered) {
+        setState(() => _privacyCovered = false);
+      }
     }
   }
 
   @override
-  Widget build(BuildContext context) => _locked
-      ? PinEntryScreen(
-          title: 'Mở khóa ứng dụng',
-          key: const ValueKey('app-lock'),
-          onVerified: () => setState(() => _locked = false),
-        )
-      : widget.child;
+  Widget build(BuildContext context) {
+    if (_locked) {
+      return PinEntryScreen(
+        title: 'Mở khóa ứng dụng',
+        key: const ValueKey('app-lock'),
+        onVerified: () => setState(() {
+          _locked = false;
+          _privacyCovered = false;
+        }),
+      );
+    }
+    if (_privacyCovered) {
+      return Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.shield_outlined,
+                size: 56,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Sổ thu chi',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return widget.child;
+  }
 }
