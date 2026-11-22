@@ -9,12 +9,13 @@ import '../services/category_service.dart';
 import '../services/currency_service.dart';
 import '../services/hive_service.dart';
 import '../services/transaction_summary_service.dart';
-import '../theme/app_colors.dart';
 import '../utils/error_logger.dart';
 import '../widgets/common/confirm_dialog.dart';
 import '../widgets/common/empty_state.dart';
+import '../widgets/home/daily_section_header.dart';
 import '../widgets/home/month_summary_header.dart';
 import '../widgets/home/transaction_tile.dart';
+import '../widgets/month_picker_dialog.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -32,99 +33,15 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
-  Future<void> _selectDate(BuildContext context) async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime(_controller.selectedYear, _controller.selectedMonth),
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2101),
+  Future<void> _pickMonthYear(BuildContext context) async {
+    final picked = await showMonthPickerDialog(
+      context,
+      month: _controller.selectedMonth,
+      year: _controller.selectedYear,
     );
     if (picked != null) {
       _controller.setMonthYear(picked.month, picked.year);
     }
-  }
-
-  void _showYearPicker(BuildContext context) {
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Chọn năm'),
-        content: SizedBox(
-          width: 300,
-          height: 300,
-          child: YearPicker(
-            firstDate: DateTime(2000),
-            lastDate: DateTime(2101),
-            selectedDate: DateTime(_controller.selectedYear, 1, 1),
-            onChanged: (datetime) {
-              _controller.setYear(datetime.year);
-              Navigator.pop(ctx);
-            },
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _showMonthPicker(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = context.appColors;
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (sheetCtx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('Chọn tháng', style: theme.textTheme.titleMedium),
-              const Divider(),
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 4,
-                  childAspectRatio: 2,
-                ),
-                itemCount: 12,
-                itemBuilder: (_, index) {
-                  final month = index + 1;
-                  final isSelected = month == _controller.selectedMonth;
-                  return InkWell(
-                    borderRadius: BorderRadius.circular(8),
-                    onTap: () {
-                      _controller.setMonth(month);
-                      Navigator.pop(sheetCtx);
-                    },
-                    child: Container(
-                      margin: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? colors.brandYellow
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        'Thg $month',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: isSelected
-                              ? colors.onBrandYellow
-                              : theme.colorScheme.onSurface,
-                          fontWeight: isSelected
-                              ? FontWeight.bold
-                              : FontWeight.normal,
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 
   Future<void> _deleteExpense(BuildContext context, Expense item) async {
@@ -160,8 +77,8 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: const Icon(Icons.search),
           ),
           IconButton(
-            tooltip: 'Chọn ngày',
-            onPressed: () => _selectDate(context),
+            tooltip: 'Chọn tháng',
+            onPressed: () => _pickMonthYear(context),
             icon: const Icon(Icons.calendar_month),
           ),
         ],
@@ -179,7 +96,7 @@ class _HomeScreenState extends State<HomeScreen> {
             _controller.selectedMonth,
             _controller.selectedYear,
           );
-          final expenses = summary.items;
+          final groups = TransactionSummaryService.groupByDay(summary.items);
 
           return Column(
             children: [
@@ -187,28 +104,41 @@ class _HomeScreenState extends State<HomeScreen> {
                 selectedMonth: _controller.selectedMonth,
                 selectedYear: _controller.selectedYear,
                 summary: summary,
-                onPickMonth: () => _showMonthPicker(context),
-                onPickYear: () => _showYearPicker(context),
+                onPickMonthYear: () => _pickMonthYear(context),
+                onPreviousMonth: _controller.previousMonth,
+                onNextMonth: _controller.nextMonth,
               ),
               Expanded(
-                child: expenses.isEmpty
+                child: groups.isEmpty
                     ? const EmptyState(
                         message: 'Chưa có chi tiêu nào trong tháng này',
                       )
-                    : ListView.builder(
-                        itemCount: expenses.length,
-                        itemBuilder: (context, index) {
-                          final item = expenses[index];
-                          return TransactionTile(
-                            item: item,
-                            onEdit: () => Navigator.pushNamed(
-                              context,
-                              AppRoutes.addExpense,
-                              arguments: AddExpenseArgs(expense: item),
+                    : CustomScrollView(
+                        slivers: [
+                          for (final group in groups) ...[
+                            SliverToBoxAdapter(
+                              child: DailySectionHeader(group: group),
                             ),
-                            onDelete: () => _deleteExpense(context, item),
-                          );
-                        },
+                            SliverList(
+                              delegate: SliverChildBuilderDelegate((
+                                context,
+                                index,
+                              ) {
+                                final item = group.items[index];
+                                return TransactionTile(
+                                  item: item,
+                                  onEdit: () => Navigator.pushNamed(
+                                    context,
+                                    AppRoutes.addExpense,
+                                    arguments: AddExpenseArgs(expense: item),
+                                  ),
+                                  onDelete: () => _deleteExpense(context, item),
+                                );
+                              }, childCount: group.items.length),
+                            ),
+                          ],
+                          const SliverToBoxAdapter(child: SizedBox(height: 80)),
+                        ],
                       ),
               ),
             ],

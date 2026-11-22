@@ -30,4 +30,24 @@ class HomeController extends ChangeNotifier {
     _selectedYear = year;
     notifyListeners();
   }
+
+  void previousMonth() {
+    if (_selectedMonth == 1) {
+      _selectedMonth = 12;
+      _selectedYear -= 1;
+    } else {
+      _selectedMonth -= 1;
+    }
+    notifyListeners();
+  }
+
+  void nextMonth() {
+    if (_selectedMonth == 12) {
+      _selectedMonth = 1;
+      _selectedYear += 1;
+    } else {
+      _selectedMonth += 1;
+    }
+    notifyListeners();
+  }
 }

@@ -4,22 +4,25 @@ import '../../services/transaction_summary_service.dart';
 import '../../theme/app_colors.dart';
 import '../common/amount_text.dart';
 
-/// Header tổng quan tháng ở Trang chủ: bộ chọn tháng/năm + Chi tiêu / Thu nhập / Số dư.
-/// Dùng Expanded + FittedBox để chống tràn chữ ở màn 320dp và textScaler 2.0 (sửa D-05).
+/// Header tổng quan tháng ở Trang chủ: thanh chọn tháng thống nhất (◀ Thg M/YYYY ▶)
+/// và 3 cột Chi tiêu / Thu nhập / Số dư.
+/// Dùng Expanded + FittedBox để chống tràn chữ ở màn 320dp và textScaler 2.0 (D-05, E-04).
 class MonthSummaryHeader extends StatelessWidget {
   final int selectedMonth;
   final int selectedYear;
   final MonthlySummary summary;
-  final VoidCallback onPickMonth;
-  final VoidCallback onPickYear;
+  final VoidCallback onPickMonthYear;
+  final VoidCallback onPreviousMonth;
+  final VoidCallback onNextMonth;
 
   const MonthSummaryHeader({
     super.key,
     required this.selectedMonth,
     required this.selectedYear,
     required this.summary,
-    required this.onPickMonth,
-    required this.onPickYear,
+    required this.onPickMonthYear,
+    required this.onPreviousMonth,
+    required this.onNextMonth,
   });
 
   @override
@@ -40,74 +43,94 @@ class MonthSummaryHeader extends StatelessWidget {
       children: [
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          padding: const EdgeInsets.fromLTRB(8, 4, 8, 14),
           color: headerBg,
-          child: Row(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              InkWell(
-                onTap: onPickMonth,
-                borderRadius: BorderRadius.circular(8),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 48),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      GestureDetector(
-                        onTap: onPickYear,
-                        child: Text(
-                          '$selectedYear',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: headerSub,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  IconButton(
+                    tooltip: 'Tháng trước',
+                    onPressed: onPreviousMonth,
+                    icon: Icon(Icons.chevron_left, color: headerFg),
+                  ),
+                  Flexible(
+                    child: InkWell(
+                      onTap: onPickMonthYear,
+                      borderRadius: BorderRadius.circular(20),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  'Tháng $selectedMonth / $selectedYear',
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    color: headerFg,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Icon(
+                                  Icons.arrow_drop_down,
+                                  size: 20,
+                                  color: headerFg,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Thg $selectedMonth',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              color: headerFg,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          Icon(Icons.arrow_drop_down, size: 20, color: headerFg),
-                        ],
-                      ),
-                    ],
+                    ),
                   ),
-                ),
+                  IconButton(
+                    tooltip: 'Tháng sau',
+                    onPressed: onNextMonth,
+                    icon: Icon(Icons.chevron_right, color: headerFg),
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _SummaryColumn(
-                  title: 'Chi tiêu',
-                  amount: summary.totalExpense,
-                  currencyCode: summary.currencyCode,
-                  labelColor: headerSub,
-                  valueColor: headerFg,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: _SummaryColumn(
-                  title: 'Thu nhập',
-                  amount: summary.totalIncome,
-                  currencyCode: summary.currencyCode,
-                  labelColor: headerSub,
-                  valueColor: headerFg,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: _SummaryColumn(
-                  title: 'Số dư',
-                  amount: summary.balance,
-                  currencyCode: summary.currencyCode,
-                  labelColor: headerSub,
-                  valueColor: headerFg,
+              const SizedBox(height: 6),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _SummaryColumn(
+                        title: 'Chi tiêu',
+                        amount: summary.totalExpense,
+                        currencyCode: summary.currencyCode,
+                        labelColor: headerSub,
+                        valueColor: headerFg,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _SummaryColumn(
+                        title: 'Thu nhập',
+                        amount: summary.totalIncome,
+                        currencyCode: summary.currencyCode,
+                        labelColor: headerSub,
+                        valueColor: headerFg,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _SummaryColumn(
+                        title: 'Số dư',
+                        amount: summary.balance,
+                        currencyCode: summary.currencyCode,
+                        labelColor: headerSub,
+                        valueColor: headerFg,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -149,12 +172,11 @@ class _SummaryColumn extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.end,
+      crossAxisAlignment: CrossAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
       children: [
         FittedBox(
           fit: BoxFit.scaleDown,
-          alignment: Alignment.centerRight,
           child: Text(
             title,
             maxLines: 1,
@@ -164,7 +186,6 @@ class _SummaryColumn extends StatelessWidget {
         const SizedBox(height: 4),
         FittedBox(
           fit: BoxFit.scaleDown,
-          alignment: Alignment.centerRight,
           child: AmountText(
             amount: amount,
             currencyCode: currencyCode,
