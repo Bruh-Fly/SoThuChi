@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 
+import 'biometric_auth_service.dart';
 import 'hive_service.dart';
 
 class PinVerifyResult {
@@ -55,6 +56,7 @@ class PinSecurityService {
   static Future<void> clearPin() async {
     await HiveService.settings.delete(_hashKey);
     await HiveService.settings.delete(_saltKey);
+    await BiometricAuthService.setEnabled(false);
     await resetLockout();
   }
 
