@@ -73,7 +73,7 @@ void main() {
       await tester.tap(find.text('000'));
       await tester.pump();
 
-      await tester.tap(find.byIcon(Icons.check));
+      await tester.tap(find.byIcon(Icons.check).last);
       await flushHive(tester);
 
       expect(HiveService.getBox().length, 1);
@@ -118,7 +118,7 @@ void main() {
       await tester.tap(find.text('000'));
       await tester.pump();
 
-      await tester.tap(find.byIcon(Icons.check));
+      await tester.tap(find.byIcon(Icons.check).last);
       await flushHive(tester);
 
       expect(HiveService.getBox().length, 1);

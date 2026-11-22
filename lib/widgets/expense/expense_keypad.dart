@@ -64,6 +64,20 @@ class ExpenseKeypad extends StatelessWidget {
     );
   }
 
+  String _semanticLabel(String text, bool isDateKey) {
+    if (isDateKey) return 'Chọn ngày giao dịch, hiện tại $text';
+    switch (text) {
+      case 'C':
+        return 'Xóa toàn bộ số tiền';
+      case '⌫':
+        return 'Xóa một chữ số';
+      case '.':
+        return 'Dấu thập phân';
+      default:
+        return 'Phím $text';
+    }
+  }
+
   Widget _buildNumKey(
     BuildContext context,
     String text, {
@@ -73,32 +87,37 @@ class ExpenseKeypad extends StatelessWidget {
     final colors = context.appColors;
     final isDateKey = text == 'Hôm nay' || text.contains('/');
     return TableCell(
-      child: InkWell(
-        onTap: () => onKeyPressed(text),
-        child: Container(
-          height: 50,
-          margin: const EdgeInsets.all(2),
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          decoration: BoxDecoration(
-            color: colors.keypadKeyBg,
-            borderRadius: BorderRadius.circular(4),
-          ),
-          alignment: Alignment.center,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              text,
-              maxLines: 1,
-              style:
-                  (isAction
-                          ? theme.textTheme.labelLarge
-                          : theme.textTheme.titleLarge)
-                      ?.copyWith(
-                        fontWeight: FontWeight.w500,
-                        color: isDateKey
-                            ? colors.warning
-                            : theme.colorScheme.onSurface,
-                      ),
+      child: Semantics(
+        button: true,
+        label: _semanticLabel(text, isDateKey),
+        excludeSemantics: true,
+        child: InkWell(
+          onTap: () => onKeyPressed(text),
+          child: Container(
+            height: 50,
+            margin: const EdgeInsets.all(2),
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            decoration: BoxDecoration(
+              color: colors.keypadKeyBg,
+              borderRadius: BorderRadius.circular(4),
+            ),
+            alignment: Alignment.center,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                text,
+                maxLines: 1,
+                style:
+                    (isAction
+                            ? theme.textTheme.labelLarge
+                            : theme.textTheme.titleLarge)
+                        ?.copyWith(
+                          fontWeight: FontWeight.w500,
+                          color: isDateKey
+                              ? colors.warning
+                              : theme.colorScheme.onSurface,
+                        ),
+              ),
             ),
           ),
         ),
@@ -109,17 +128,21 @@ class ExpenseKeypad extends StatelessWidget {
   Widget _buildDoneKey(BuildContext context) {
     final colors = context.appColors;
     return TableCell(
-      child: InkWell(
-        onTap: onDone,
-        child: Container(
-          height: 50,
-          margin: const EdgeInsets.all(2),
-          decoration: BoxDecoration(
-            color: colors.brandYellow,
-            borderRadius: BorderRadius.circular(4),
+      child: Semantics(
+        button: true,
+        label: 'Lưu giao dịch',
+        child: InkWell(
+          onTap: onDone,
+          child: Container(
+            height: 50,
+            margin: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              color: colors.brandYellow,
+              borderRadius: BorderRadius.circular(4),
+            ),
+            alignment: Alignment.center,
+            child: Icon(Icons.check, color: colors.onBrandYellow, size: 28),
           ),
-          alignment: Alignment.center,
-          child: Icon(Icons.check, color: colors.onBrandYellow, size: 28),
         ),
       ),
     );

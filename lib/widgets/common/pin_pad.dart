@@ -27,19 +27,22 @@ class PinPad extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(
-            4,
-            (i) => Container(
-              margin: const EdgeInsets.all(10),
-              width: 16,
-              height: 16,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: filledLength > i
-                    ? scheme.onSurface
-                    : scheme.outlineVariant,
+        Semantics(
+          label: 'Đã nhập $filledLength trên 4 chữ số mã PIN',
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(
+              4,
+              (i) => Container(
+                margin: const EdgeInsets.all(10),
+                width: 16,
+                height: 16,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: filledLength > i
+                      ? scheme.onSurface
+                      : scheme.outlineVariant,
+                ),
               ),
             ),
           ),
@@ -59,15 +62,22 @@ class PinPad extends StatelessWidget {
                           ? const SizedBox(height: 56)
                           : SizedBox(
                               height: 56,
-                              child: TextButton(
-                                onPressed: key == '✓'
-                                    ? null
-                                    : () => onKeyPressed(key),
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    key,
-                                    style: theme.textTheme.headlineSmall,
+                              child: Semantics(
+                                button: true,
+                                label: key == '⌫'
+                                    ? 'Xóa một chữ số'
+                                    : (key == '✓' ? 'Xác nhận' : 'Số $key'),
+                                excludeSemantics: true,
+                                child: TextButton(
+                                  onPressed: key == '✓'
+                                      ? null
+                                      : () => onKeyPressed(key),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      key,
+                                      style: theme.textTheme.headlineSmall,
+                                    ),
                                   ),
                                 ),
                               ),

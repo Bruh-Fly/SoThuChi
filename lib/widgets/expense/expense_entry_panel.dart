@@ -16,6 +16,7 @@ class ExpenseEntryPanel extends StatelessWidget {
   final VoidCallback onClearAccount;
   final ValueChanged<String> onNoteChanged;
   final VoidCallback onNoteTap;
+  final String? validationError;
 
   const ExpenseEntryPanel({
     super.key,
@@ -28,6 +29,7 @@ class ExpenseEntryPanel extends StatelessWidget {
     required this.onClearAccount,
     required this.onNoteChanged,
     required this.onNoteTap,
+    this.validationError,
   });
 
   @override
@@ -100,6 +102,16 @@ class ExpenseEntryPanel extends StatelessWidget {
             controller: noteController,
             onChanged: onNoteChanged,
             onTap: onNoteTap,
+            textInputAction: TextInputAction.done,
+            textCapitalization: TextCapitalization.sentences,
+            maxLength: 120,
+            buildCounter:
+                (
+                  _, {
+                  required currentLength,
+                  required isFocused,
+                  required maxLength,
+                }) => null,
             decoration: const InputDecoration(
               hintText: 'Ghi chú: Nhập ghi chú...',
               filled: false,
@@ -107,6 +119,25 @@ class ExpenseEntryPanel extends StatelessWidget {
               isDense: true,
             ),
           ),
+          if (validationError != null && validationError!.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 2),
+              child: Row(
+                children: [
+                  Icon(Icons.error_outline, size: 16, color: scheme.error),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      validationError!,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.error,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );

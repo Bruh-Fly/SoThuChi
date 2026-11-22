@@ -39,6 +39,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
   String? targetAccountId;
   bool isTransfer = false;
   bool _saving = false;
+  String? _validationError;
   DateTime selectedDate = DateTime.now();
 
   final PageController _pageController = PageController();
@@ -168,32 +169,44 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
       return;
     }
     final maxDecimals = currencyInfo(_activeCurrencyCode()).decimalDigits;
+    final next = applyKeypadInput(amountStr, text, maxDecimals: maxDecimals);
+    final isDigitKey = text != 'C' && text != '⌫' && text != '.';
     setState(() {
-      amountStr = applyKeypadInput(amountStr, text, maxDecimals: maxDecimals);
+      if (isDigitKey && next == amountStr && amountStr != '0') {
+        _validationError = 'Đã đạt giới hạn tối đa chữ số cho số tiền.';
+      } else {
+        _validationError = null;
+      }
+      amountStr = next;
     });
   }
 
   Future<void> _save() async {
     if (_saving) return;
     final amount = double.tryParse(amountStr) ?? 0;
-    if (amount <= 0 || (!isTransfer && selectedCategory.isEmpty)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Vui lòng chọn danh mục và nhập số tiền lớn hơn 0!'),
-        ),
-      );
+    if (isTransfer && (sourceAccountId == null || targetAccountId == null)) {
+      setState(() {
+        _validationError = 'Hãy chọn tài khoản nguồn và tài khoản đích.';
+      });
+      return;
+    }
+    if (!isTransfer && selectedCategory.isEmpty) {
+      setState(() => _validationError = 'Vui lòng chọn danh mục.');
+      return;
+    }
+    if (amount <= 0) {
+      setState(() => _validationError = 'Vui lòng nhập số tiền lớn hơn 0.');
       return;
     }
 
-    setState(() => _saving = true);
+    setState(() {
+      _validationError = null;
+      _saving = true;
+    });
+    final messenger = ScaffoldMessenger.of(context);
     try {
       final existing = widget.expense;
       if (isTransfer) {
-        if (sourceAccountId == null || targetAccountId == null) {
-          throw const InsufficientTransferBalanceException(
-            'Hãy chọn tài khoản nguồn và tài khoản đích.',
-          );
-        }
         await AccountTransactionService.transfer(
           sourceAccountId: sourceAccountId!,
           targetAccountId: targetAccountId!,
@@ -218,7 +231,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
           existing: existing,
         );
         if (overdrawn && mounted) {
-          ScaffoldMessenger.of(context)
+          messenger
             ..hideCurrentSnackBar()
             ..showSnackBar(
               const SnackBar(
@@ -226,25 +239,36 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                 duration: Duration(seconds: 2),
               ),
             );
+        } else if (mounted) {
+          messenger
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text(
+                  existing == null
+                      ? 'Đã thêm giao dịch'
+                      : 'Đã cập nhật giao dịch',
+                ),
+                duration: const Duration(seconds: 2),
+              ),
+            );
         }
       }
       if (mounted) Navigator.pop(context);
     } on InsufficientTransferBalanceException catch (error) {
       if (mounted) {
-        setState(() => _saving = false);
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(error.message)));
+        setState(() {
+          _saving = false;
+          _validationError = error.message;
+        });
       }
     } catch (error, stackTrace) {
       ErrorLogger.log('AddExpenseScreen.save', error, stackTrace);
       if (mounted) {
-        setState(() => _saving = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Không thể lưu giao dịch. Vui lòng thử lại.'),
-          ),
-        );
+        setState(() {
+          _saving = false;
+          _validationError = 'Không thể lưu giao dịch. Vui lòng thử lại.';
+        });
       }
     }
   }
@@ -270,7 +294,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
           IconButton(
             tooltip: 'Lưu giao dịch',
             onPressed: _saving ? null : _save,
-            icon: const Icon(Icons.checklist_rtl_outlined, size: 26),
+            icon: const Icon(Icons.check, size: 26),
           ),
         ],
         title: Text(widget.expense != null ? 'Sửa' : 'Thêm'),
@@ -301,6 +325,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                 FocusScope.of(context).unfocus();
                 setState(() {
                   _showKeypad = false;
+                  _validationError = null;
                   selectedCategory = '';
                   isTransfer = index == 2;
                   if (index == 0) isIncome = false;
@@ -343,8 +368,31 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                   }),
                   onNoteChanged: (value) => note = value,
                   onNoteTap: () => setState(() => _showKeypad = false),
+                  validationError: _validationError,
                 );
               },
+            )
+          else if (_validationError != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.error_outline,
+                    size: 16,
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      _validationError!,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           if (_showKeypad)
             ExpenseKeypad(
@@ -375,6 +423,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
           setState(() {
             selectedCategory = category.name;
             selectedCategoryId = category.id;
+            _validationError = null;
             _showKeypad = true;
           });
         },
