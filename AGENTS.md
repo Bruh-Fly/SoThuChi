@@ -472,3 +472,8 @@ Không được báo cáo một chức năng là hoàn thành nếu chỉ mới 
 - **Controller** (`lib/controllers/`) chỉ giữ state giao diện (tháng đang chọn, bộ lọc, chế độ xem...) và gọi service. Logic tính toán/lọc phải nằm trong **Service** (`lib/services/`) có unit test. Không tạo controller cho màn đơn giản.
 - Controller tạo trong `State` thì phải `dispose()` trong `State`. Controller dùng chung tạo ở `MainShell` và truyền qua constructor; chỉ dùng `InheritedNotifier` khi phải truyền sâu hơn 3 tầng (và phải hỏi người dùng trước).
 - Không để file nào vượt quá ~400 dòng và không để hàm `build()` vượt quá ~120 dòng; ưu tiên tách widget theo ý nghĩa nghiệp vụ/UI.
+
+# 20. LÀM SAU (DEFERRED)
+
+- **Mã hóa cơ sở dữ liệu Hive bằng `HiveAesCipher` (Đề xuất A — GĐ 7):** Hoãn chưa triển khai ở lượt hiện tại. Lý do: rủi ro mất khóa Keystore/Keychain dẫn đến mất toàn bộ dữ liệu người dùng, quy trình migration cần xóa file `.hive` cũ và bắt buộc phải thử nghiệm kỹ trên máy thật. Không thêm `flutter_secure_storage` và không thay đổi `android:allowBackup` cho tới khi có kế hoạch thử nghiệm trên thiết bị thật.
+
