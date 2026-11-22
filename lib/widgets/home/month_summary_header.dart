@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/transaction_summary_service.dart';
 import '../../theme/app_colors.dart';
+import '../../utils/motion_utils.dart';
 import '../common/amount_text.dart';
 
 /// Header tổng quan tháng ở Trang chủ: thanh chọn tháng thống nhất (◀ Thg M/YYYY ▶)
@@ -186,13 +187,18 @@ class _SummaryColumn extends StatelessWidget {
         const SizedBox(height: 4),
         FittedBox(
           fit: BoxFit.scaleDown,
-          child: AmountText(
-            amount: amount,
-            currencyCode: currencyCode,
-            maxLines: 1,
-            style: textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.bold,
-              color: valueColor,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween<double>(end: amount),
+            duration: MotionUtils.of(context, MotionUtils.medium),
+            curve: Curves.easeOutCubic,
+            builder: (context, animatedValue, _) => AmountText(
+              amount: animatedValue,
+              currencyCode: currencyCode,
+              maxLines: 1,
+              style: textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: valueColor,
+              ),
             ),
           ),
         ),
