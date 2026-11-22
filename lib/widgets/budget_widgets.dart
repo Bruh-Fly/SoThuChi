@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../services/budget_service.dart';
 import '../theme/app_colors.dart';
+import '../utils/motion_utils.dart';
 import '../utils/ui_helpers.dart';
 import 'common/amount_text.dart';
 
@@ -16,6 +17,7 @@ class BudgetRing extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final color = T4.statusColorOf(context, summary.status);
+    final targetValue = summary.hasBudget ? math.min(1.0, summary.ratio) : 0.0;
     return SizedBox(
       width: 96,
       height: 96,
@@ -23,11 +25,16 @@ class BudgetRing extends StatelessWidget {
         alignment: Alignment.center,
         children: [
           SizedBox.expand(
-            child: CircularProgressIndicator(
-              value: summary.hasBudget ? math.min(1.0, summary.ratio) : 0.0,
-              strokeWidth: 5,
-              color: color,
-              backgroundColor: scheme.outlineVariant,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween<double>(begin: 0, end: targetValue),
+              duration: MotionUtils.of(context, MotionUtils.emphasis),
+              curve: Curves.easeOutCubic,
+              builder: (context, animatedValue, _) => CircularProgressIndicator(
+                value: animatedValue,
+                strokeWidth: 5,
+                color: color,
+                backgroundColor: scheme.outlineVariant,
+              ),
             ),
           ),
           Column(

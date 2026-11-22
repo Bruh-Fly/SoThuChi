@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import '../app_routes.dart';
@@ -189,8 +190,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                       ],
                                     ),
                                   ),
-                                  onDismissed: (_) =>
-                                      _performDeleteWithUndo(context, item),
+                                  onDismissed: (_) {
+                                    HapticFeedback.mediumImpact();
+                                    _performDeleteWithUndo(context, item);
+                                  },
                                   child: TransactionTile(
                                     item: item,
                                     onEdit: () => Navigator.pushNamed(

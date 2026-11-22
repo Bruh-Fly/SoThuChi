@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Bàn phím số PIN 4 ký tự dùng chung cho màn tạo/đổi PIN và màn mở khóa.
 /// Responsive theo chiều rộng và hỗ trợ textScaler 2.0 (sửa D-08).
@@ -71,7 +72,10 @@ class PinPad extends StatelessWidget {
                                 child: TextButton(
                                   onPressed: key == '✓'
                                       ? null
-                                      : () => onKeyPressed(key),
+                                      : () {
+                                          HapticFeedback.selectionClick();
+                                          onKeyPressed(key);
+                                        },
                                   child: FittedBox(
                                     fit: BoxFit.scaleDown,
                                     child: Text(
