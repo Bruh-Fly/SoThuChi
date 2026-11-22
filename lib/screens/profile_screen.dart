@@ -7,6 +7,8 @@ import 'package:money_checker/services/category_service.dart';
 import 'package:money_checker/services/currency_service.dart';
 import 'package:money_checker/services/hive_service.dart';
 import 'package:money_checker/services/locale_service.dart';
+import 'package:money_checker/services/pin_security_service.dart';
+import 'package:money_checker/services/privacy_service.dart';
 import 'package:money_checker/services/theme_service.dart';
 import 'package:money_checker/theme/app_colors.dart';
 import 'package:money_checker/utils/currency_data.dart';
@@ -195,6 +197,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       AppRoutes.pinManagement,
       arguments: PinManagementArgs(enabled: enabled),
     );
+    await PrivacyService.syncPlatformFlag();
     if (mounted) setState(() {});
   }
 
@@ -242,8 +245,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       arguments: const PinEntryArgs(title: 'Xác nhận PIN'),
     );
     if (verified != true) return;
-    await HiveService.settings.delete('pin_hash');
-    await HiveService.settings.delete('pin_salt');
+    await PinSecurityService.clearPin();
+    await PrivacyService.syncPlatformFlag();
     if (mounted) setState(() {});
   }
 
@@ -251,7 +254,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final hasPin = HiveService.settings.get('pin_hash') is String;
+    final hasPin = PinSecurityService.hasPin;
+    final privacyEnabled = PrivacyService.enabled;
     final currentThemeMode = ThemeService.themeMode;
 
     return Scaffold(
@@ -408,6 +412,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     title: const Text('Tắt khóa PIN'),
                     onTap: _disablePin,
                   ),
+                const Divider(height: 1),
+                SwitchListTile(
+                  secondary: const Icon(Icons.privacy_tip_outlined),
+                  title: const Text('Chế độ riêng tư'),
+                  subtitle: const Text(
+                    'Che màn hình khi đa nhiệm & chặn chụp màn hình (Android)',
+                  ),
+                  value: privacyEnabled,
+                  onChanged: (value) async {
+                    await PrivacyService.setEnabled(value);
+                    if (mounted) setState(() {});
+                  },
+                ),
               ],
             ),
           ),
