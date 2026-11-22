@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import '../app_routes.dart';
@@ -254,7 +255,10 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
             );
         }
       }
-      if (mounted) Navigator.pop(context);
+      if (mounted) {
+        HapticFeedback.lightImpact();
+        Navigator.pop(context);
+      }
     } on InsufficientTransferBalanceException catch (error) {
       if (mounted) {
         setState(() {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../theme/app_colors.dart';
 
@@ -92,7 +93,10 @@ class ExpenseKeypad extends StatelessWidget {
         label: _semanticLabel(text, isDateKey),
         excludeSemantics: true,
         child: InkWell(
-          onTap: () => onKeyPressed(text),
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onKeyPressed(text);
+          },
           child: Container(
             height: 50,
             margin: const EdgeInsets.all(2),

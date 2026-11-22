@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../theme/app_colors.dart';
+import '../../utils/motion_utils.dart';
 
 /// Thanh chọn loại giao dịch (Chi tiêu / Thu nhập / Chuyển khoản) kèm nút cài đặt danh mục.
 class ExpenseTypeTabBar extends StatelessWidget {
@@ -72,8 +74,13 @@ class ExpenseTypeTabBar extends StatelessWidget {
     return Expanded(
       child: InkWell(
         borderRadius: BorderRadius.circular(6),
-        onTap: () => onTabSelected(index),
-        child: Container(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTabSelected(index);
+        },
+        child: AnimatedContainer(
+          duration: MotionUtils.of(context, MotionUtils.medium),
+          curve: Curves.easeOutCubic,
           constraints: const BoxConstraints(minHeight: 48),
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
           decoration: BoxDecoration(
@@ -83,12 +90,13 @@ class ExpenseTypeTabBar extends StatelessWidget {
           alignment: Alignment.center,
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(
-              title,
-              maxLines: 1,
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: isActive ? activeFg : inactiveFg,
-              ),
+            child: AnimatedDefaultTextStyle(
+              duration: MotionUtils.of(context, MotionUtils.medium),
+              style:
+                  (theme.textTheme.labelLarge ?? const TextStyle()).copyWith(
+                    color: isActive ? activeFg : inactiveFg,
+                  ),
+              child: Text(title, maxLines: 1),
             ),
           ),
         ),

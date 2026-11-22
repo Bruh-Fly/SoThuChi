@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../models/category_model.dart';
 import '../../theme/app_colors.dart';
+import '../../utils/motion_utils.dart';
 import 'category_icon.dart';
 
 class CategoryGrid extends StatelessWidget {
@@ -38,29 +40,42 @@ class CategoryGrid extends StatelessWidget {
       itemBuilder: (context, index) {
         final category = categories[index];
         final selected = category.id == selectedCategoryId;
+        final duration = MotionUtils.of(context, MotionUtils.fast);
         return Semantics(
           button: true,
           selected: selected,
           label: category.name,
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
-            onTap: () => onCategorySelected(category),
+            onTap: () {
+              HapticFeedback.selectionClick();
+              onCategorySelected(category);
+            },
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Container(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: selected
-                        ? Border.all(color: colors.brandYellow, width: 3)
-                        : null,
-                  ),
-                  padding: const EdgeInsets.all(2),
-                  child: CategoryIcon(
-                    iconId: category.iconId,
-                    colorHex: category.colorHex,
-                    size: 46,
-                    iconSize: 24,
+                AnimatedScale(
+                  scale: selected ? 1.08 : 1.0,
+                  duration: duration,
+                  curve: Curves.easeOutBack,
+                  child: AnimatedContainer(
+                    duration: duration,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: selected
+                            ? colors.brandYellow
+                            : Colors.transparent,
+                        width: 3,
+                      ),
+                    ),
+                    padding: const EdgeInsets.all(2),
+                    child: CategoryIcon(
+                      iconId: category.iconId,
+                      colorHex: category.colorHex,
+                      size: 46,
+                      iconSize: 24,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 4),
