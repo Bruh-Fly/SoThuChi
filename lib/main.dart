@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:money_checker/app_routes.dart';
 import 'package:money_checker/screens/main_shell.dart';
+import 'package:money_checker/screens/onboarding_screen.dart';
 import 'package:money_checker/screens/pin_lock_screen.dart';
 import 'package:money_checker/services/category_service.dart';
 import 'package:money_checker/services/hive_service.dart';
@@ -30,7 +31,7 @@ class MyApp extends StatelessWidget {
         darkTheme: AppTheme.dark(),
         themeMode: ThemeService.themeMode,
         onGenerateRoute: AppRoutes.onGenerateRoute,
-        home: const PinLockGate(child: MainShell()),
+        home: const PinLockGate(child: OnboardingGate(child: MainShell())),
       ),
     );
   }

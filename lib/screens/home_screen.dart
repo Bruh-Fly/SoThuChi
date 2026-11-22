@@ -136,8 +136,12 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               Expanded(
                 child: groups.isEmpty
-                    ? const EmptyState(
+                    ? EmptyState(
+                        icon: Icons.receipt_long_outlined,
                         message: 'Chưa có chi tiêu nào trong tháng này',
+                        actionLabel: 'Thêm giao dịch đầu tiên',
+                        onAction: () =>
+                            Navigator.pushNamed(context, AppRoutes.addExpense),
                       )
                     : CustomScrollView(
                         slivers: [
