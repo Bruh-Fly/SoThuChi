@@ -3,6 +3,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 
 import '../app_routes.dart';
 import '../controllers/home_controller.dart';
+import '../l10n/app_localizations.dart';
 import '../models/expense.dart';
 import '../services/account_transaction_service.dart';
 import '../services/category_service.dart';
@@ -93,17 +94,18 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Sổ thu chi'),
+        title: Text(l10n?.appTitle ?? 'Sổ thu chi'),
         actions: [
           IconButton(
-            tooltip: 'Tìm kiếm',
+            tooltip: l10n?.search ?? 'Tìm kiếm',
             onPressed: () => Navigator.pushNamed(context, AppRoutes.search),
             icon: const Icon(Icons.search),
           ),
           IconButton(
-            tooltip: 'Chọn tháng',
+            tooltip: l10n?.selectMonth ?? 'Chọn tháng',
             onPressed: () => _pickMonthYear(context),
             icon: const Icon(Icons.calendar_month),
           ),
@@ -138,8 +140,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: groups.isEmpty
                     ? EmptyState(
                         icon: Icons.receipt_long_outlined,
-                        message: 'Chưa có chi tiêu nào trong tháng này',
-                        actionLabel: 'Thêm giao dịch đầu tiên',
+                        message:
+                            l10n?.emptyMonthMessage ??
+                            'Chưa có chi tiêu nào trong tháng này',
+                        actionLabel:
+                            l10n?.addFirstTransaction ??
+                            'Thêm giao dịch đầu tiên',
                         onAction: () =>
                             Navigator.pushNamed(context, AppRoutes.addExpense),
                       )

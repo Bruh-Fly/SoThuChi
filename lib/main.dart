@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:money_checker/app_routes.dart';
+import 'package:money_checker/l10n/app_localizations.dart';
 import 'package:money_checker/screens/main_shell.dart';
 import 'package:money_checker/screens/onboarding_screen.dart';
 import 'package:money_checker/screens/pin_lock_screen.dart';
 import 'package:money_checker/services/category_service.dart';
 import 'package:money_checker/services/hive_service.dart';
+import 'package:money_checker/services/locale_service.dart';
 import 'package:money_checker/services/theme_service.dart';
 import 'package:money_checker/theme/app_theme.dart';
 
@@ -22,11 +24,18 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder(
-      valueListenable: ThemeService.listenable,
-      builder: (context, _, _) => MaterialApp(
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        ThemeService.listenable,
+        LocaleService.listenable,
+      ]),
+      builder: (context, _) => MaterialApp(
         debugShowCheckedModeBanner: false,
-        title: 'Money Checker',
+        onGenerateTitle: (ctx) =>
+            AppLocalizations.of(ctx)?.appTitle ?? 'Sổ thu chi',
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: LocaleService.locale,
         theme: AppTheme.light(),
         darkTheme: AppTheme.dark(),
         themeMode: ThemeService.themeMode,

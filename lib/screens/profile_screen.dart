@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:money_checker/app_routes.dart';
+import 'package:money_checker/l10n/app_localizations.dart';
 import 'package:money_checker/services/backup_service.dart';
 import 'package:money_checker/services/category_service.dart';
 import 'package:money_checker/services/currency_service.dart';
 import 'package:money_checker/services/hive_service.dart';
+import 'package:money_checker/services/locale_service.dart';
 import 'package:money_checker/services/theme_service.dart';
 import 'package:money_checker/theme/app_colors.dart';
 import 'package:money_checker/utils/currency_data.dart';
@@ -196,6 +198,43 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (mounted) setState(() {});
   }
 
+  Future<void> _pickLanguage() async {
+    final current = LocaleService.languageCode;
+    final options = <(String, String)>[
+      (LocaleService.codeVi, 'Tiếng Việt'),
+      (LocaleService.codeEn, 'English'),
+      (LocaleService.codeSystem, 'Theo hệ thống'),
+    ];
+    final chosen = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Text(
+                AppLocalizations.of(ctx)?.settingsLanguage ?? 'Ngôn ngữ',
+                style: Theme.of(ctx).textTheme.titleMedium,
+              ),
+            ),
+            const Divider(height: 1),
+            for (final (code, label) in options)
+              ListTile(
+                title: Text(label),
+                trailing: current == code ? const Icon(Icons.check) : null,
+                onTap: () => Navigator.pop(ctx, code),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (chosen != null) {
+      await LocaleService.setLanguageCode(chosen);
+      if (mounted) setState(() {});
+    }
+  }
+
   Future<void> _disablePin() async {
     final verified = await Navigator.pushNamed(
       context,
@@ -276,10 +315,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.brightness_6_outlined),
-                  title: const Text('Giao diện'),
+                  title: Text(
+                    AppLocalizations.of(context)?.settingsAppearance ??
+                        'Giao diện',
+                  ),
                   subtitle: Text(ThemeService.labelOf(currentThemeMode)),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: _pickThemeMode,
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.language),
+                  title: Text(
+                    AppLocalizations.of(context)?.settingsLanguage ??
+                        'Ngôn ngữ',
+                  ),
+                  subtitle: Text(
+                    LocaleService.labelOf(LocaleService.languageCode),
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: _pickLanguage,
                 ),
                 const Divider(height: 1),
                 ListTile(
