@@ -1,0 +1,5 @@
+# Sao chép file này thành android/key.properties (KHÔNG commit android/key.properties hay file .jks lên Git!)
+storePassword=THAY_BANG_MAT_KHAU_KEYSTORE
+keyPassword=THAY_BANG_MAT_KHAU_KEY
+keyAlias=upload
+storeFile=../upload-keystore.jks
