@@ -107,6 +107,16 @@ class AccountTransactionService {
     await _persistDelete(expense, changes);
   });
 
+  /// Tạo bản sao độc lập (không gắn Hive box) dùng cho hoàn tác (Undo) sau khi xóa.
+  static Expense snapshot(Expense expense) => _copy(expense);
+
+  /// Khôi phục một giao dịch đã xóa từ bản sao `snapshot` và áp dụng lại số dư ví.
+  static Future<void> restore(Expense snapshot) => _serialized(() async {
+    final copy = _copy(snapshot);
+    final changes = _balanceChanges(null, copy);
+    await _persist(copy, null, changes);
+  });
+
   static bool accountIsUsed(String accountId) =>
       HiveService.getBox().values.any(
         (expense) =>

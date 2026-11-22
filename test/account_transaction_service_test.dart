@@ -226,4 +226,52 @@ void main() {
       expect(HiveService.getBox(), isEmpty);
     },
   );
+
+  test(
+    'E-02: snapshot + delete + restore khôi phục đúng cả giao dịch và số dư ví (chi tiêu & chuyển khoản)',
+    () async {
+      final source = await addAccount('source', 500);
+      final target = await addAccount('target', 100);
+
+      final expense = Expense(
+        title: 'Ăn tối',
+        amount: 120,
+        category: 'Ăn uống',
+        date: DateTime(2026, 11, 20),
+        isIncome: false,
+        accountId: source.id,
+      );
+      await AccountTransactionService.save(expense);
+      expect(source.balance, 380);
+
+      final expenseSnap = AccountTransactionService.snapshot(expense);
+      await AccountTransactionService.delete(expense);
+      expect(source.balance, 500);
+      expect(HiveService.getBox(), isEmpty);
+
+      await AccountTransactionService.restore(expenseSnap);
+      expect(source.balance, 380);
+      expect(HiveService.getBox().length, 1);
+
+      final tx = await AccountTransactionService.transfer(
+        sourceAccountId: source.id,
+        targetAccountId: target.id,
+        amount: 80,
+        date: DateTime(2026, 11, 20),
+        note: 'Chuyển tiết kiệm',
+      );
+      expect(source.balance, 300);
+      expect(target.balance, 180);
+
+      final transferSnap = AccountTransactionService.snapshot(tx);
+      await AccountTransactionService.delete(tx);
+      expect(source.balance, 380);
+      expect(target.balance, 100);
+
+      await AccountTransactionService.restore(transferSnap);
+      expect(source.balance, 300);
+      expect(target.balance, 180);
+      expect(HiveService.getBox().length, 2);
+    },
+  );
 }

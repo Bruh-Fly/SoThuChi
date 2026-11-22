@@ -44,25 +44,51 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Future<void> _deleteExpense(BuildContext context, Expense item) async {
-    final confirmed = await showConfirmDialog(
-      context,
-      title: 'Xác nhận xóa',
-      content: 'Bạn có muốn xóa giao dịch này?',
-    );
-    if (!confirmed) return;
+  Future<void> _performDeleteWithUndo(
+    BuildContext context,
+    Expense item,
+  ) async {
+    final backup = AccountTransactionService.snapshot(item);
+    final messenger = ScaffoldMessenger.of(context);
     try {
       await AccountTransactionService.delete(item);
+      if (!context.mounted) return;
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Đã xóa giao dịch "${backup.category}"'),
+          action: SnackBarAction(
+            label: 'Hoàn tác',
+            onPressed: () async {
+              try {
+                await AccountTransactionService.restore(backup);
+              } catch (error, stackTrace) {
+                ErrorLogger.log('HomeScreen.undoDelete', error, stackTrace);
+              }
+            },
+          ),
+        ),
+      );
     } catch (error, stackTrace) {
       ErrorLogger.log('HomeScreen.deleteExpense', error, stackTrace);
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        messenger.showSnackBar(
           const SnackBar(
             content: Text('Không thể xóa giao dịch. Vui lòng thử lại.'),
           ),
         );
       }
     }
+  }
+
+  Future<void> _deleteExpense(BuildContext context, Expense item) async {
+    final confirmed = await showConfirmDialog(
+      context,
+      title: 'Xác nhận xóa',
+      content: 'Bạn có muốn xóa giao dịch này?',
+    );
+    if (!confirmed || !context.mounted) return;
+    await _performDeleteWithUndo(context, item);
   }
 
   @override
@@ -125,14 +151,46 @@ class _HomeScreenState extends State<HomeScreen> {
                                 index,
                               ) {
                                 final item = group.items[index];
-                                return TransactionTile(
-                                  item: item,
-                                  onEdit: () => Navigator.pushNamed(
-                                    context,
-                                    AppRoutes.addExpense,
-                                    arguments: AddExpenseArgs(expense: item),
+                                final scheme = Theme.of(context).colorScheme;
+                                return Dismissible(
+                                  key: ValueKey('tx_${item.key}'),
+                                  direction: DismissDirection.endToStart,
+                                  background: Container(
+                                    color: scheme.error,
+                                    alignment: Alignment.centerRight,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 20,
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.delete_outline,
+                                          color: scheme.onError,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          'Xóa',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .labelLarge
+                                              ?.copyWith(color: scheme.onError),
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                  onDelete: () => _deleteExpense(context, item),
+                                  onDismissed: (_) =>
+                                      _performDeleteWithUndo(context, item),
+                                  child: TransactionTile(
+                                    item: item,
+                                    onEdit: () => Navigator.pushNamed(
+                                      context,
+                                      AppRoutes.addExpense,
+                                      arguments: AddExpenseArgs(expense: item),
+                                    ),
+                                    onDelete: () =>
+                                        _deleteExpense(context, item),
+                                  ),
                                 );
                               }, childCount: group.items.length),
                             ),
