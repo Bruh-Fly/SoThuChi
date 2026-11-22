@@ -48,12 +48,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final status = await BiometricAuthService.authenticate(
       localizedReason: 'Xác thực để bật mở khóa bằng sinh trắc học',
     );
-    if (!mounted) return;
     if (status == BiometricAuthStatus.success) {
       await BiometricAuthService.setEnabled(true);
+      if (!mounted) return;
       setState(() {});
       _showMessage('Đã bật mở khóa bằng sinh trắc học.');
     } else {
+      if (!mounted) return;
       final msg = BiometricAuthService.messageFor(status);
       if (msg != null) _showMessage(msg);
     }

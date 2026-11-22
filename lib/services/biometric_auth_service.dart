@@ -55,6 +55,11 @@ class BiometricAuthService {
   BiometricAuthService._();
 
   static const String _enabledKey = 'biometric_enabled';
+  static bool _isAuthenticating = false;
+
+  /// Đang mở hộp thoại sinh trắc học của hệ thống (Android/iOS sẽ phát `inactive`/`paused`).
+  /// `PinLockGate` dùng cờ này để không che/khóa lại màn hình trong lúc người dùng đang quét.
+  static bool get isAuthenticating => _isAuthenticating;
 
   static BiometricAuthClient client = _LocalAuthClient();
 
@@ -119,10 +124,16 @@ class BiometricAuthService {
         return BiometricAuthStatus.notEnrolled;
       }
 
-      final ok = await client.authenticate(
-        localizedReason: localizedReason,
-        biometricOnly: true,
-      );
+      _isAuthenticating = true;
+      final bool ok;
+      try {
+        ok = await client.authenticate(
+          localizedReason: localizedReason,
+          biometricOnly: true,
+        );
+      } finally {
+        _isAuthenticating = false;
+      }
       if (ok) {
         await PinSecurityService.resetLockout();
         return BiometricAuthStatus.success;

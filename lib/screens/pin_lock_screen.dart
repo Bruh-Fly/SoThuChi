@@ -364,6 +364,9 @@ class _PinLockGateState extends State<PinLockGate> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Bỏ qua sự kiện lifecycle do chính hộp thoại BiometricPrompt của hệ thống phát ra.
+    if (BiometricAuthService.isAuthenticating) return;
+
     final shouldCover = PrivacyService.enabled || PinSecurityService.hasPin;
     if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused) {
@@ -382,37 +385,47 @@ class _PinLockGateState extends State<PinLockGate> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    if (_locked) {
-      return PinEntryScreen(
-        title: 'Mở khóa ứng dụng',
-        key: const ValueKey('app-lock'),
-        onVerified: () => setState(() {
-          _locked = false;
-          _privacyCovered = false;
-        }),
-      );
-    }
-    if (_privacyCovered) {
-      return Scaffold(
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.shield_outlined,
-                size: 56,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Sổ thu chi',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-            ],
-          ),
+    final obscured = _locked || _privacyCovered;
+    return Stack(
+      children: [
+        ExcludeSemantics(
+          excluding: obscured,
+          child: IgnorePointer(ignoring: obscured, child: widget.child),
         ),
-      );
-    }
-    return widget.child;
+        if (_privacyCovered && !_locked)
+          Positioned.fill(
+            child: Scaffold(
+              body: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.shield_outlined,
+                      size: 56,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Sổ thu chi',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        if (_locked)
+          Positioned.fill(
+            child: PinEntryScreen(
+              title: 'Mở khóa ứng dụng',
+              key: const ValueKey('app-lock'),
+              onVerified: () => setState(() {
+                _locked = false;
+                _privacyCovered = false;
+              }),
+            ),
+          ),
+      ],
+    );
   }
 }
